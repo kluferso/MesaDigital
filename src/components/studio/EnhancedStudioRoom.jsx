@@ -68,11 +68,11 @@ import { INSTRUMENTS, getInstrumentIcon } from '../icons/InstrumentIcons';
 import { ConnectionQualityIcon, ReconnectingIcon } from '../icons/ConnectionQualityIcon';
 import { motion } from 'framer-motion';
 
-// Constantes para animação
+// Constantes para animaÃ§Ã£o
 const ANIMATION_DURATION = 0.5;
 
 /**
- * Componente da sala de estúdio aprimorada
+ * Componente da sala de estÃºdio aprimorada
  */
 const EnhancedStudioRoom = () => {
   const theme = useTheme();
@@ -104,7 +104,10 @@ const EnhancedStudioRoom = () => {
     stopRecording,
     isRecording,
     lastRecording,
-    clearLastRecording
+    clearLastRecording,
+    getConnectionQuality,
+    musicMode,
+    toggleMusicMode
   } = useWebRTC();
   
   // Estado do Socket
@@ -122,7 +125,7 @@ const EnhancedStudioRoom = () => {
   const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
   const [centerView, setCenterView] = useState('stage');
 
-  // Estados para redimensionamento de painéis (Resizable Panels)
+  // Estados para redimensionamento de painÃ©is (Resizable Panels)
   const [leftPanelWidth, setLeftPanelWidth] = useState(() => {
     const saved = localStorage.getItem('studio_leftPanelWidth');
     return saved ? parseInt(saved, 10) : 280;
@@ -182,21 +185,21 @@ const EnhancedStudioRoom = () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
       
-      // Persistir preferências
+      // Persistir preferÃªncias
       localStorage.setItem('studio_leftPanelWidth', leftWidthRef.current.toString());
       localStorage.setItem('studio_rightPanelWidth', rightWidthRef.current.toString());
     }
   };
 
   // Limpar listeners ao desmontar
-  useEffect(() => {
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, []);
+useEffect(() => {
+  return () => {
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+  };
+}, []);
 
-  // Efeito para abrir diálogo de download quando a gravação terminar
+  // Efeito para abrir diÃ¡logo de download quando a gravaÃ§Ã£o terminar
   useEffect(() => {
     if (lastRecording) {
       setDownloadDialogOpen(true);
@@ -208,10 +211,10 @@ const EnhancedStudioRoom = () => {
     clearLastRecording();
   };
   
-  // Referências para elementos DOM
+  // ReferÃªncias para elementos DOM
   const roomContainerRef = useRef(null);
   
-  // Efeito para monitorar mudanças no estado de conexão
+  // Efeito para monitorar mudanÃ§as no estado de conexÃ£o
   useEffect(() => {
     const anyReconnecting = reconnectingUsers.length > 0;
     setReconnectingAlert(anyReconnecting);
@@ -231,7 +234,7 @@ const EnhancedStudioRoom = () => {
     }
   }, [webrtcError, t]);
   
-  // Efeito para monitorar a conexão do socket
+  // Efeito para monitorar a conexÃ£o do socket
   useEffect(() => {
     if (!socketConnected) {
       setShowReconnectingBackdrop(true);
@@ -244,7 +247,7 @@ const EnhancedStudioRoom = () => {
     }
   }, [socketConnected, t]);
   
-  // Efeito para cancelar o backdrop após um tempo máximo (failsafe)
+  // Efeito para cancelar o backdrop apÃ³s um tempo mÃ¡ximo (failsafe)
   useEffect(() => {
     let timeoutId;
     
@@ -263,7 +266,7 @@ const EnhancedStudioRoom = () => {
     };
   }, [showReconnectingBackdrop]);
   
-  // Função para alternar modo de tela cheia
+  // FunÃ§Ã£o para alternar modo de tela cheia
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       if (roomContainerRef.current.requestFullscreen) {
@@ -278,7 +281,7 @@ const EnhancedStudioRoom = () => {
     }
   };
   
-  // Efeito para detectar saída do fullscreen via ESC
+  // Efeito para detectar saÃ­da do fullscreen via ESC
   useEffect(() => {
     const handleFullscreenChange = () => {
       if (!document.fullscreenElement) {
@@ -293,7 +296,7 @@ const EnhancedStudioRoom = () => {
     };
   }, []);
   
-  // Manipulador para voltar à tela de login
+  // Manipulador para voltar Ã  tela de login
   const handleBack = () => {
     leaveRoom();
     navigate('/');
@@ -318,7 +321,7 @@ const EnhancedStudioRoom = () => {
     }
   };
   
-  // Função auxiliar para copiar para área de transferência
+  // FunÃ§Ã£o auxiliar para copiar para Ã¡rea de transferÃªncia
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text).then(
       () => {
@@ -331,14 +334,14 @@ const EnhancedStudioRoom = () => {
     );
   };
   
-  // Função para exibir notificações
+  // FunÃ§Ã£o para exibir notificaÃ§Ãµes
   const showNotification = (message, severity = 'info') => {
     setAlertMessage(message);
     setAlertSeverity(severity);
     setShowAlert(true);
   };
   
-  // Renderização condicional baseada no estado da sala
+  // RenderizaÃ§Ã£o condicional baseada no estado da sala
   if (!inRoom) {
     return (
       <Box
@@ -378,7 +381,7 @@ const EnhancedStudioRoom = () => {
     );
   }
   
-  // Renderização do layout "Rehearsal First"
+  // RenderizaÃ§Ã£o do layout "Rehearsal First"
   // Divide a tela em: Esquerda (Mixer/Participantes), Centro (Palco/Video), Direita (Chat/Info)
   const renderRehearsalLayout = () => {
     return (
@@ -390,7 +393,7 @@ const EnhancedStudioRoom = () => {
               <GroupIcon fontSize="small" /> {t('studio.participants')}
             </Typography>
             <Box sx={{ flexGrow: 1, overflowY: 'auto', pr: 1 }}>
-              {/* Card do usuário local */}
+              {/* Card do usuÃ¡rio local */}
               <Box sx={{ mb: 2 }}>
                 <ParticipantCard
                    user={localUser}
@@ -406,7 +409,7 @@ const EnhancedStudioRoom = () => {
                 />
               </Box>
               <Divider sx={{ mb: 2 }} />
-              {/* Lista de outros usuários */}
+              {/* Lista de outros usuÃ¡rios */}
               {users.filter(u => u.id !== localUser?.id).map(user => (
                 <Box key={user.id} sx={{ mb: 1 }}>
                   <ParticipantCard
@@ -453,7 +456,7 @@ const EnhancedStudioRoom = () => {
             <Box sx={{ width: '2px', height: '20px', bgcolor: 'text.disabled', borderRadius: 1 }} />
         </Box>
 
-        {/* COLUNA CENTRAL: Palco e Vídeo (Spotlight) */}
+        {/* COLUNA CENTRAL: Palco e VÃ­deo (Spotlight) */}
         <Box sx={{ flexGrow: 1, height: '100%', minWidth: 300, display: 'flex', flexDirection: 'column' }}>
           <Paper sx={{ height: '100%', position: 'relative', overflow: 'hidden', bgcolor: '#000', display: 'flex', flexDirection: 'column', borderRadius: 0 }}>
             {/* Toolbar do palco */}
@@ -468,7 +471,7 @@ const EnhancedStudioRoom = () => {
                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                  <Typography variant="subtitle1" sx={{ color: 'white' }}>{t('studio.stageTitle')}</Typography>
                  
-                 {/* Alternar Visualização Central */}
+                 {/* Alternar VisualizaÃ§Ã£o Central */}
                  <Box sx={{ display: 'flex', bgcolor: 'rgba(255,255,255,0.1)', borderRadius: 1, p: 0.5 }}>
                    <Tooltip title={t('studio.stageView', 'Palco Virtual')}>
                       <IconButton 
@@ -479,7 +482,7 @@ const EnhancedStudioRoom = () => {
                         <CenterFocusStrong fontSize="small" />
                       </IconButton>
                    </Tooltip>
-                   <Tooltip title={t('studio.gridView', 'Grade de Vídeo')}>
+                   <Tooltip title={t('studio.gridView', 'Grade de VÃ­deo')}>
                       <IconButton 
                         size="small" 
                         onClick={() => setCenterView('grid')}
@@ -501,7 +504,7 @@ const EnhancedStudioRoom = () => {
                </Box>
 
                <Box sx={{ display: 'flex', gap: 1 }}>
-                 {/* Botão de Gravação */}
+                 {/* BotÃ£o de GravaÃ§Ã£o */}
                  <Tooltip title={isRecording ? t('studio.stopRecording') : t('studio.startRecording')}>
                     <IconButton 
                       size="small" 
@@ -522,14 +525,14 @@ const EnhancedStudioRoom = () => {
                </Box>
             </Box>
 
-            {/* Visualização Principal */}
+            {/* VisualizaÃ§Ã£o Principal */}
             <Box sx={{ flexGrow: 1, position: 'relative', height: '100%', overflow: 'hidden' }}>
                {centerView === 'stage' ? (
                  <>
                    {/* Camada do Palco Virtual (Posicionamento) */}
                    <StageView roomId={roomId} />
                    
-                   {/* Camada de Vídeo (Overlay ou Grid - Implementação futura mais robusta) */}
+                   {/* Camada de VÃ­deo (Overlay ou Grid - ImplementaÃ§Ã£o futura mais robusta) */}
                    {videoEnabled && (
                      <Box sx={{ 
                        position: 'absolute', 
@@ -607,7 +610,7 @@ const EnhancedStudioRoom = () => {
                 sx={{ minHeight: 48 }}
               >
                 <Tab icon={<ChatIcon fontSize="small" />} aria-label={t('studio.tabChat')} />
-                <Tab icon={<SetlistIcon fontSize="small" />} aria-label={t('setlist.title', 'Repertório')} />
+                <Tab icon={<SetlistIcon fontSize="small" />} aria-label={t('setlist.title', 'RepertÃ³rio')} />
                 <Tab icon={<SettingsIcon fontSize="small" />} aria-label={t('studio.tabSettings')} />
               </Tabs>
             </Box>
@@ -624,9 +627,9 @@ const EnhancedStudioRoom = () => {
     );
   };
 
-  // Conteúdo principal da sala (Legacy Mode - mantido para fallback ou mobile específico)
+  // ConteÃºdo principal da sala (Legacy Mode - mantido para fallback ou mobile especÃ­fico)
   const renderMainContent = () => {
-    // Se não for mobile, usa o novo layout
+    // Se nÃ£o for mobile, usa o novo layout
     if (!isMobile) {
       return renderRehearsalLayout();
     }
@@ -676,7 +679,7 @@ const EnhancedStudioRoom = () => {
                       isMuted={userVolumes[user.id] === 0}
                       onVolumeChange={(vol) => setUserVolume(user.id, vol)}
                       onReconnect={() => {
-                        // Lógica para força reconexão
+                        // LÃ³gica para forÃ§a reconexÃ£o
                         showNotification(`Tentando reconectar com ${user.name}...`, 'info');
                       }}
                       connectionQuality={{ score: getConnectionQualityScore(user.id) }}
@@ -713,7 +716,7 @@ const EnhancedStudioRoom = () => {
             </Box>
         );
         
-      case 4: // Configurações
+      case 4: // ConfiguraÃ§Ãµes
         return <SettingsPanel />;
         
       case 5: // Music Player
@@ -727,23 +730,23 @@ const EnhancedStudioRoom = () => {
     }
   };
   
-  // Função para obter a pontuação de qualidade de conexão
+  // FunÃ§Ã£o para obter a pontuaÃ§Ã£o de qualidade de conexÃ£o
   const getConnectionQualityScore = (userId) => {
-    // Aqui usaríamos dados reais do ConnectionMonitor
-    // Por enquanto, vamos simular diferentes qualidades
+    if (typeof getConnectionQuality === 'function') {
+      const q = getConnectionQuality(userId);
+      if (q && typeof q.score === 'number') return q.score;
+      if (q && typeof q.quality === 'number') return q.quality;
+    }
     const state = connectionStates[userId];
-    
     if (state === 'reconnecting') return 0.3;
-    if (state === 'disconnected') return 0;
-    
-    // Simulação simples para efeito de demonstração
-    const baseScore = 0.7;
-    const fluctuation = Math.sin(Date.now() / 10000 + userId.charCodeAt(0)) * 0.2;
-    return Math.max(0, Math.min(1, baseScore + fluctuation));
+    if (state === 'disconnected' || state === 'failed') return 0;
+    if (state === 'connected') return 1;
+    return 1;
   };
   
-  // Componente de cabeçalho da sala
-  const RoomHeader = () => (
+  // Renderizador do cabeçalho da sala (função, não componente: evita remontar
+  // a cada render do pai, já que sua identidade de tipo mudaria a cada render)
+  const renderRoomHeader = () => (
     <Paper
       elevation={2}
       sx={{
@@ -756,7 +759,7 @@ const EnhancedStudioRoom = () => {
         background: theme.palette.background.paper,
       }}
     >
-      {/* Área esquerda: botão de retorno e título */}
+      {/* Ãrea esquerda: botÃ£o de retorno e tÃ­tulo */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <IconButton onClick={handleBack} color="primary">
           <BackIcon />
@@ -779,12 +782,25 @@ const EnhancedStudioRoom = () => {
         </Box>
       </Box>
       
-      {/* Área direita: indicadores e controles */}
+      {/* Ãrea direita: indicadores e controles */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        {/* Modo Musica (latencia minima) vs Modo Voz (cancela eco) */}
+        <Tooltip title={musicMode
+          ? 'Modo Música ativo: sem processamento de áudio, latência mínima. Clique para modo Voz (cancela eco).'
+          : 'Modo Voz ativo: cancelamento de eco/ruído ligado. Clique para Modo Música (latência mínima).'}>
+          <Chip
+            label={musicMode ? 'Música' : 'Voz'}
+            size="small"
+            color={musicMode ? 'success' : 'default'}
+            variant="outlined"
+            onClick={() => toggleMusicMode(!musicMode)}
+          />
+        </Tooltip>
+
         {/* Metrônomo Compartilhado */}
         <Metronome roomId={roomId} />
         
-        {/* Indicador de conexão de socket */}
+        {/* Indicador de conexÃ£o de socket */}
         <Tooltip title={socketConnected ? t('studio.serverConnected') : t('studio.serverReconnecting')}>
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             {socketConnected ? (
@@ -818,21 +834,21 @@ const EnhancedStudioRoom = () => {
           </IconButton>
         </Tooltip>
         
-        {/* Botão de compartilhar */}
+        {/* BotÃ£o de compartilhar */}
         <Tooltip title={t('studio.shareRoom')}>
           <IconButton color="primary" onClick={handleShareRoom}>
             <ShareIcon />
           </IconButton>
         </Tooltip>
         
-        {/* Botão de tela cheia */}
+        {/* BotÃ£o de tela cheia */}
         <Tooltip title={fullscreenMode ? t('studio.exitFullscreen') : t('studio.fullscreen')}>
           <IconButton color="primary" onClick={toggleFullscreen}>
             {fullscreenMode ? <MinimizeIcon /> : <ExpandIcon />}
           </IconButton>
         </Tooltip>
         
-        {/* Menu móvel */}
+        {/* Menu mÃ³vel */}
         {isMobile && (
           <IconButton 
             edge="end" 
@@ -847,15 +863,15 @@ const EnhancedStudioRoom = () => {
     </Paper>
   );
   
-  // Componente de navegação em abas (Apenas mobile/tablet ou quando não estiver no modo estúdio completo)
-  const NavigationTabs = () => (
+  // Componente de navegaÃ§Ã£o em abas (Apenas mobile/tablet ou quando nÃ£o estiver no modo estÃºdio completo)
+  const renderNavigationTabs = () => (
     <Paper
       elevation={1}
       sx={{
         mb: 2,
         borderRadius: 2,
         overflow: 'hidden',
-        display: { xs: 'block', md: 'none' } // Esconder em telas maiores onde o layout de 3 colunas é usado
+        display: { xs: 'block', md: 'none' } // Esconder em telas maiores onde o layout de 3 colunas Ã© usado
       }}
     >
       <Tabs
@@ -871,13 +887,13 @@ const EnhancedStudioRoom = () => {
           <Tab icon={<CenterFocusStrong />} label={t('studio.tabStage')} />
           <Tab icon={<SettingsIcon />} label={t('studio.tabSettings')} />
         <Tab icon={<MusicNoteIcon />} label={t('studio.tabPlayer')} />
-        <Tab icon={<SetlistIcon />} label={t('setlist.title', 'Repertório')} />
+        <Tab icon={<SetlistIcon />} label={t('setlist.title', 'RepertÃ³rio')} />
       </Tabs>
     </Paper>
   );
 
-  // Drawer para navegação móvel
-  const MobileNavDrawer = () => (
+  // Drawer para navegaÃ§Ã£o mÃ³vel
+  const renderMobileNavDrawer = () => (
     <Drawer
       anchor="right"
       open={mobileMenuOpen}
@@ -908,18 +924,18 @@ const EnhancedStudioRoom = () => {
           <Tab icon={<CenterFocusStrong />} label={t('studio.tabStage')} />
           <Tab icon={<SettingsIcon />} label={t('studio.tabSettings')} />
           <Tab icon={<MusicNoteIcon />} label={t('studio.tabPlayer')} />
-          <Tab icon={<SetlistIcon />} label={t('setlist.title', 'Repertório')} />
+          <Tab icon={<SetlistIcon />} label={t('setlist.title', 'RepertÃ³rio')} />
         </Tabs>
       </Box>
     </Drawer>
   );
   
-  // Renderização do componente principal
+  // RenderizaÃ§Ã£o do componente principal
   return (
     <Box
       ref={roomContainerRef}
       sx={{
-        height: '100vh', // Fixar altura para evitar scroll da página
+        height: '100vh', // Fixar altura para evitar scroll da pÃ¡gina
         backgroundColor: theme.palette.background.default,
         backgroundImage: 'radial-gradient(circle at 10% 20%, rgba(50, 172, 109, 0.05) 0%, rgba(209, 251, 155, 0.05) 100%)',
         transition: 'all 0.3s ease',
@@ -929,12 +945,12 @@ const EnhancedStudioRoom = () => {
       }}
     >
       <Container maxWidth={false} sx={{ py: 2, flexGrow: 1, display: 'flex', flexDirection: 'column', height: '100%', px: { xs: 2, md: 3 } }}>
-        <RoomHeader />
+        {renderRoomHeader()}
         
-        {/* Navegação mobile apenas */}
-        {isMobile && <NavigationTabs />}
+        {/* NavegaÃ§Ã£o mobile apenas */}
+        {isMobile && renderNavigationTabs()}
         
-        {/* Navegação mobile via drawer */}
+        {/* NavegaÃ§Ã£o mobile via drawer */}
         {isMobile && (
           <Paper
             elevation={1}
@@ -963,13 +979,13 @@ const EnhancedStudioRoom = () => {
           </Paper>
         )}
         
-        {/* Conteúdo principal */}
+        {/* ConteÃºdo principal */}
         <Box sx={{ flexGrow: 1 }}>
           {renderMainContent()}
         </Box>
       </Container>
       
-      {/* Notificações */}
+      {/* NotificaÃ§Ãµes */}
       <Snackbar
         open={showAlert}
         autoHideDuration={6000}
@@ -986,7 +1002,7 @@ const EnhancedStudioRoom = () => {
         </Alert>
       </Snackbar>
       
-      {/* Backdrop para reconexão */}
+      {/* Backdrop para reconexÃ£o */}
       <Backdrop
         sx={{
           color: '#fff',
@@ -1009,13 +1025,13 @@ const EnhancedStudioRoom = () => {
         </Button>
       </Backdrop>
       
-      {/* Diálogo de Download da Gravação */}
+      {/* DiÃ¡logo de Download da GravaÃ§Ã£o */}
       <Dialog open={downloadDialogOpen} onClose={handleDownloadClose} maxWidth="sm" fullWidth>
-        <DialogTitle>{t('studio.recordingFinished', 'Gravação Finalizada')}</DialogTitle>
+        <DialogTitle>{t('studio.recordingFinished', 'GravaÃ§Ã£o Finalizada')}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, gap: 2 }}>
             <Typography variant="body1">
-              {t('studio.recordingReadyText', 'Sua gravação do ensaio está pronta para download.')}
+              {t('studio.recordingReadyText', 'Sua gravaÃ§Ã£o do ensaio estÃ¡ pronta para download.')}
             </Typography>
             {lastRecording && (
               <Button
@@ -1026,11 +1042,11 @@ const EnhancedStudioRoom = () => {
                 download={lastRecording.filename}
                 size="large"
               >
-                {t('studio.downloadRecording', 'Baixar Gravação')}
+                {t('studio.downloadRecording', 'Baixar GravaÃ§Ã£o')}
               </Button>
             )}
             <Typography variant="caption" color="text.secondary">
-              {t('studio.recordingDisclaimer', 'A gravação foi processada localmente no seu navegador.')}
+              {t('studio.recordingDisclaimer', 'A gravaÃ§Ã£o foi processada localmente no seu navegador.')}
             </Typography>
           </Box>
         </DialogContent>
@@ -1041,8 +1057,8 @@ const EnhancedStudioRoom = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Navegação mobile via drawer */}
-      <MobileNavDrawer />
+      {/* NavegaÃ§Ã£o mobile via drawer */}
+      {renderMobileNavDrawer()}
     </Box>
   );
 };

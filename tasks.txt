@@ -1,0 +1,9 @@
+# Ciclo 2 - fila autonoma (uma tarefa por linha).
+# REGRA GLOBAL PARA TODAS AS TAREFAS: usar apenas Edit/Write nos arquivos listados.
+# NUNCA usar Remove-Item -Recurse, NUNCA apagar diretorios, NUNCA fazer commit/push/reset/rebase.
+# Se achar que algo deve ser apagado, apenas descrever no relatorio final; nao apagar.
+
+
+
+
+

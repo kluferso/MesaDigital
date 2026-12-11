@@ -15,6 +15,7 @@ import RehearsalCalendar from './components/features/Agenda/RehearsalCalendar';
 import SetlistManager from './components/features/Setlists/SetlistManager';
 import ToolsWrapper from './components/tools/ToolsWrapper';
 import DevTools from './components/common/DevTools';
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 function App() {
   return (
@@ -25,20 +26,22 @@ function App() {
           <WebRTCProvider>
             <BrowserRouter>
               <DevTools />
-              <Routes>
-                <Route path="/" element={<EnhancedLoginScreen />} />
+              <ErrorBoundary>
+                <Routes>
+                  <Route path="/" element={<EnhancedLoginScreen />} />
 
-                {/* Rotas do Painel */}
-                <Route element={<DashboardLayout />}>
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/agenda" element={<RehearsalCalendar />} />
-                  <Route path="/setlists" element={<SetlistManager />} />
-                  <Route path="/tools" element={<ToolsWrapper />} />
-                </Route>
+                  {/* Rotas do Painel */}
+                  <Route element={<DashboardLayout />}>
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/agenda" element={<RehearsalCalendar />} />
+                    <Route path="/setlists" element={<SetlistManager />} />
+                    <Route path="/tools" element={<ToolsWrapper />} />
+                  </Route>
 
-                <Route path="/room/:roomId" element={<EnhancedStudioRoom />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+                  <Route path="/room/:roomId" element={<EnhancedStudioRoom />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </ErrorBoundary>
             </BrowserRouter>
           </WebRTCProvider>
         </SocketProvider>

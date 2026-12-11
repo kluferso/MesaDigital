@@ -199,14 +199,6 @@ export default function EnhancedLoginScreen() {
         console.error('Erro ao buscar salas:', response.error);
       }
     });
-
-    // Fallback: listener para rooms_list caso o callback não seja suportado (compatibilidade)
-    socket.once('rooms_list', (rooms) => {
-      setLoadingRooms(false);
-      if (Array.isArray(rooms)) {
-        setActiveRooms(rooms);
-      }
-    });
   };
 
   const generateRoomId = () => {
@@ -248,8 +240,7 @@ export default function EnhancedLoginScreen() {
     return true;
   };
 
-  // Função de entrada na sala com bypass emergencial
-  const handleEnterRoom = async (createNewRoom = false) => {
+  const handleEnterRoom = async (createNewRoom) => {
     if (!validateForm()) return;
 
     setIsLoading(true);
@@ -271,18 +262,22 @@ export default function EnhancedLoginScreen() {
         attemptCount++;
         console.log(`Tentativa ${attemptCount} de entrar na sala...`);
 
-        let success;
         if (createNewRoom) {
-          success = await createRoom(name, instrument);
+          const created = await createRoom(name, instrument);
+          const createdRoomId = created?.room?.id || created?.id || created?.roomId || (typeof created === 'string' ? created : room);
+          if (createdRoomId) {
+            navigate(`/room/${createdRoomId}`);
+            return;
+          }
+          console.warn("Sala criada sem ID retornado. Tentando mǸtodo alternativo...");
         } else {
-          success = await joinRoom(room, name, instrument);
-        }
-
-        if (success) {
-          navigate(`/room/${room}`);
-          return;
-        } else {
-          console.warn("Resposta de sucesso, mas retorno indefinido. Tentando método alternativo...");
+          const joined = await joinRoom(room, name, instrument);
+          const joinedRoomId = joined?.room?.id || joined?.id || joined?.roomId || room;
+          if (joined) {
+            navigate(`/room/${joinedRoomId}`);
+            return;
+          }
+          console.warn("Resposta de sucesso, mas retorno indefinido. Tentando mǸtodo alternativo...");
         }
       } catch (primaryError) {
         console.error("Erro na tentativa principal:", primaryError);

@@ -11,13 +11,19 @@ class WebRTCManager {
     this.audioProcessor = null;
     this.qualityMonitor = null;
     this.mediaOptions = {
+      // Perfil de ensaio musical: sem processamento de áudio (EC/NS/AGC distorcem
+      // instrumentos e adicionam 10–40 ms); latência mínima como ideal.
       audio: {
-        echoCancellation: { ideal: true },
-        noiseSuppression: { ideal: true },
-        autoGainControl: { ideal: true }
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: { ideal: 1 },
+        sampleRate: { ideal: 48000 },
+        latency: { ideal: 0.01 }
       },
       video: options.video || false
     };
+    this.musicMode = true;
     this.callbacks = {};
     this.iceCandidateQueue = new Map();
     this.initialized = false;
@@ -381,19 +387,41 @@ class WebRTCManager {
   }
 
   /**
+   * Reescreve os atributos fmtp do Opus no SDP local para latência mínima:
+   * playback delay curto, sem DTX, FEC in-band contra perda de pacotes, mono.
+   * @private
+   */
+  _applyLowLatencyOpus(sdp) {
+    const params = this.musicMode
+      ? 'maxplaybackdelay=10;maxreceivedelay=10;minptime=10;useinbandfec=1;usedtx=0;stereo=0;maxaveragebitrate=128000'
+      : 'maxplaybackdelay=20;minptime=20;useinbandfec=1;usedtx=1;stereo=0;maxaveragebitrate=64000';
+    const lines = sdp.split('\r\n');
+    const opusPts = new Set();
+    lines.forEach((line) => {
+      const m = line.match(/^a=rtpmap:(\d+) opus\/48000\/[12]$/);
+      if (m) opusPts.add(m[1]);
+    });
+    return lines
+      .map((line) => {
+        const m = line.match(/^a=fmtp:(\d+)\s/);
+        if (m && opusPts.has(m[1])) return `a=fmtp:${m[1]} ${params}`;
+        return line;
+      })
+      .join('\r\n');
+  }
+
+  /**
    * Cria uma oferta SDP e configura como descrição local
    * @private
    */
   async _createOffer(userId, pc) {
     try {
       console.log(`Criando oferta para ${userId}`);
-      
-      const offer = await pc.createOffer({
-        offerToReceiveAudio: true,
-        offerToReceiveVideo: false
-      });
-      
-      await pc.setLocalDescription(offer);
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(
+        new RTCSessionDescription({ type: 'offer', sdp: this._applyLowLatencyOpus(offer.sdp) })
+      );
       
       console.log(`Oferta criada e definida como descrição local para ${userId}`);
       
@@ -430,7 +458,9 @@ class WebRTCManager {
       
       // Criar resposta
       const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
+      await pc.setLocalDescription(
+        new RTCSessionDescription({ type: 'answer', sdp: this._applyLowLatencyOpus(answer.sdp) })
+      );
       console.log(`Resposta criada e definida como descrição local para ${userId}`);
       
       this.triggerCallback('onAnswerCreated', { 

@@ -1,16 +1,16 @@
 # Stage 1: Build
-FROM node:18-alpine AS builder
+FROM node:20-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN npm ci
 COPY . .
 RUN npm run build
 
 # Stage 2: Production Runtime
-FROM node:18-alpine
+FROM node:20-alpine
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps --omit=dev
+RUN npm ci --omit=dev
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/server ./server
 COPY --from=builder /app/public ./public

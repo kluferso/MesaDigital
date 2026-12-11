@@ -1,7 +1,13 @@
 # Dependencies
-/node_modules
+**/node_modules
 /.pnp
 .pnp.js
+
+# Orquestrador de agentes (orquestrar.sh / opencode)
+/.worktrees/
+/.supervisor/
+opencode.json
+/.opencode/
 
 # Testing
 /coverage
@@ -27,3 +33,8 @@ __pycache__/
 *$py.class
 venv/
 .env
+
+# Dados de runtime
+data/
+server/uploads/
+tmp/

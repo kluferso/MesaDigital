@@ -1,9 +1,9 @@
 /**
  * WebRTCContext.js
- * Contexto React para gerenciar WebRTC na aplicação
+ * Contexto React para gerenciar WebRTC na aplicaÃ§Ã£o
  */
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { useSocket } from '../SocketContext';
 import RoomManager from '../../services/webrtc/RoomManager';
 import ConnectionMonitor from '../../services/connection/ConnectionMonitor';
@@ -26,7 +26,7 @@ export const WebRTCProvider = ({ children }) => {
   const [localUser, setLocalUser] = useState(null);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [videoEnabled, setVideoEnabled] = useState(false);
-  const [musicMode, setMusicMode] = useState(false);
+  const [musicMode, setMusicMode] = useState(true);
   const [audioLevels, setAudioLevels] = useState({});
   const [userVolumes, setUserVolumes] = useState({});
   const [masterVolume, setMasterVolume] = useState(1.0);
@@ -38,25 +38,32 @@ export const WebRTCProvider = ({ children }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [lastRecording, setLastRecording] = useState(null);
 
+  const initializedRef = useRef(false);
+  const roomManagerRef = useRef(null);
+  const monitorRef = useRef(null);
+
   // Inicializar RoomManager quando o socket estiver conectado
   useEffect(() => {
     if (!connected || !socket) {
+      initializedRef.current = false;
       setIsInitialized(false);
-      setError('Socket não conectado');
+      setError('Socket nÇœo conectado');
       return;
     }
 
     let isMounted = true;
     const init = async () => {
+      if (initializedRef.current) return;
+      initializedRef.current = true;
       try {
-        // Aguardar um momento para garantir que o socket está completamente conectado
+        // Aguardar um momento para garantir que o socket estÇ­ completamente conectado
         await new Promise(resolve => setTimeout(resolve, 1000));
 
         if (!isMounted) return;
 
-        // Verificar novamente se o socket ainda está conectado
+        // Verificar novamente se o socket ainda estÇ­ conectado
         if (!socket.connected) {
-          throw new Error('Socket desconectado durante inicialização');
+          throw new Error('Socket desconectado durante inicializaï¿½ï¿½Çœo');
         }
 
         // Criar novo RoomManager
@@ -72,13 +79,13 @@ export const WebRTCProvider = ({ children }) => {
         });
 
         manager.on('onRoomCreated', ({ roomId, userId }) => {
-          console.log(`Sala criada: ${roomId}, usuário: ${userId}`);
+          console.log(`Sala criada: ${roomId}, usuÃ¡rio: ${userId}`);
           setRoomId(roomId);
           setInRoom(true);
         });
 
         manager.on('onRoomJoined', ({ roomId, userId }) => {
-          console.log(`Entrou na sala: ${roomId}, usuário: ${userId}`);
+          console.log(`Entrou na sala: ${roomId}, usuÃ¡rio: ${userId}`);
           setRoomId(roomId);
           setInRoom(true);
         });
@@ -94,29 +101,29 @@ export const WebRTCProvider = ({ children }) => {
         });
 
         manager.on('onUserJoined', ({ user }) => {
-          console.log(`Usuário entrou: ${user.name} (${user.id})`);
+          console.log(`UsuÃ¡rio entrou: ${user.name} (${user.id})`);
           setUsers(prev => {
             const existing = prev.find(u => u.id === user.id);
             if (existing) return prev;
             return [...prev, user];
           });
 
-          // Adicionar à lista de usuários conectando
+          // Adicionar Ã  lista de usuÃ¡rios conectando
           setConnectingUsers(prev => [...prev, user.id]);
         });
 
         manager.on('onUserLeft', ({ userId, userName }) => {
-          console.log(`Usuário saiu: ${userName} (${userId})`);
+          console.log(`UsuÃ¡rio saiu: ${userName} (${userId})`);
           setUsers(prev => prev.filter(user => user.id !== userId));
 
-          // Remover stream do usuário
+          // Remover stream do usuÃ¡rio
           setUserStreams(prev => {
             const next = { ...prev };
             delete next[userId];
             return next;
           });
 
-          // Remover usuário das listas
+          // Remover usuÃ¡rio das listas
           setUserVolumes(prev => {
             const newVolumes = { ...prev };
             delete newVolumes[userId];
@@ -133,7 +140,7 @@ export const WebRTCProvider = ({ children }) => {
         });
 
         manager.on('onUserMediaReceived', ({ userId, stream }) => {
-          console.log(`Recebeu mídia do usuário: ${userId}`);
+          console.log(`Recebeu mÃ­dia do usuÃ¡rio: ${userId}`);
           
           if (stream) {
             setUserStreams(prev => ({
@@ -142,14 +149,14 @@ export const WebRTCProvider = ({ children }) => {
             }));
           }
 
-          // Remover da lista de usuários conectando
+          // Remover da lista de usuÃ¡rios conectando
           setConnectingUsers(prev => prev.filter(id => id !== userId));
         });
 
         manager.on('onConnectionStateChange', ({ userId, state }) => {
-          console.log(`Estado da conexão com ${userId}: ${state}`);
+          console.log(`Estado da conexÃ£o com ${userId}: ${state}`);
           if (state === 'connected') {
-            // Usuário conectado
+            // UsuÃ¡rio conectado
             setConnectingUsers(prev => prev.filter(id => id !== userId));
           }
         });
@@ -162,8 +169,8 @@ export const WebRTCProvider = ({ children }) => {
         });
 
         manager.on('onAudioAnalysis', ({ userId, level, status }) => {
-          // Atualizar níveis de áudio (VU Meter)
-          // Nota: O AudioProcessor deve limitar a frequência desses eventos
+          // Atualizar nÃ­veis de Ã¡udio (VU Meter)
+          // Nota: O AudioProcessor deve limitar a frequÃªncia desses eventos
           setAudioLevels(prev => ({
             ...prev,
             [userId]: { level, status }
@@ -171,17 +178,17 @@ export const WebRTCProvider = ({ children }) => {
         });
 
         manager.on('onMusicModeChanged', ({ enabled }) => {
-          console.log(`Contexto: Modo música alterado para ${enabled}`);
+          console.log(`Contexto: Modo mÃºsica alterado para ${enabled}`);
           setMusicMode(enabled);
         });
 
         manager.on('onRecordingStarted', () => {
-          console.log('Contexto: Gravação iniciada');
+          console.log('Contexto: GravaÃ§Ã£o iniciada');
           setIsRecording(true);
         });
 
         manager.on('onRecordingFinished', (data) => {
-          console.log('Contexto: Gravação finalizada', data);
+          console.log('Contexto: GravaÃ§Ã£o finalizada', data);
           setIsRecording(false);
           setLastRecording(data);
         });
@@ -196,7 +203,7 @@ export const WebRTCProvider = ({ children }) => {
 
         if (!isMounted) return;
 
-        // Criar e inicializar o monitor de conexão
+        // Criar e inicializar o monitor de conexÃ£o
         const monitor = new ConnectionMonitor(manager, socket);
 
         // Configurar event handlers para o monitor
@@ -216,7 +223,7 @@ export const WebRTCProvider = ({ children }) => {
               [userId]: state
             }));
 
-            // Atualizar lista de usuários reconectando
+            // Atualizar lista de usuÃ¡rios reconectando
             if (state === 'reconnecting') {
               setReconnectingUsers(prev => {
                 if (!prev.includes(userId)) {
@@ -233,11 +240,14 @@ export const WebRTCProvider = ({ children }) => {
         // Inicializar o monitor
         await monitor.initialize();
 
-        // Salvar referências
+        // Salvar referǦncias
+        roomManagerRef.current = manager;
+        monitorRef.current = monitor;
         setRoomManager(manager);
         setConnectionMonitor(monitor);
       } catch (error) {
         console.error('Erro ao inicializar RoomManager:', error);
+        initializedRef.current = false;
         if (isMounted) {
           setError('Falha ao inicializar WebRTC: ' + error.message);
           setIsInitialized(false);
@@ -246,34 +256,37 @@ export const WebRTCProvider = ({ children }) => {
     };
 
     // Iniciar apenas quando o socket estiver conectado
+    let handleConnect = null;
     if (socket.connected) {
       init();
     } else {
-      // Configurar um listener para quando o socket conectar
-      const handleConnect = () => {
+      handleConnect = () => {
         console.log('Socket conectado, iniciando WebRTC...');
         init();
       };
-
       socket.on('connect', handleConnect);
-
-      return () => {
-        socket.off('connect', handleConnect);
-      };
     }
+
+    const handleDisconnect = () => {
+      initializedRef.current = false;
+    };
+    socket.on('disconnect', handleDisconnect);
 
     return () => {
       isMounted = false;
-      // Cleanup
-      if (roomManager) {
-        if (inRoom) {
-          roomManager.leaveRoom();
-        }
+      if (handleConnect) socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      const mgr = roomManagerRef.current;
+      if (mgr) {
+        try { mgr.leaveRoom(); } catch (e) { /* ignore */ }
       }
+      roomManagerRef.current = null;
+      monitorRef.current = null;
+      initializedRef.current = false;
     };
   }, [socket, connected]);
 
-  // Atualizar lista de usuários quando o roomManager for atualizado
+  // Atualizar lista de usuÃ¡rios quando o roomManager for atualizado
   useEffect(() => {
     if (!roomManager || !inRoom) return;
 
@@ -281,7 +294,7 @@ export const WebRTCProvider = ({ children }) => {
       const userList = Array.from(roomManager.users.values());
       setUsers(userList);
 
-      // Atualizar usuário local
+      // Atualizar usuÃ¡rio local
       if (roomManager.localUser) {
         setLocalUser(roomManager.localUser);
       }
@@ -290,7 +303,7 @@ export const WebRTCProvider = ({ children }) => {
     updateUsers();
   }, [roomManager, inRoom]);
 
-  // Listeners para eventos de áudio/vídeo
+  // Listeners para eventos de Ã¡udio/vÃ­deo
   useEffect(() => {
     if (!socket || !inRoom) return;
 
@@ -315,16 +328,16 @@ export const WebRTCProvider = ({ children }) => {
     };
   }, [socket, inRoom]);
 
-  // Funções expostas pelo contexto
+  // FunÃ§Ãµes expostas pelo contexto
   const createRoom = async (name, instrument) => {
     if (!isInitialized || !roomManager) {
-      throw new Error('RoomManager não inicializado');
+      throw new Error('RoomManager nÃ£o inicializado');
     }
 
     try {
       const room = await roomManager.createRoom(name, instrument);
 
-      // Atualizar usuário local
+      // Atualizar usuÃ¡rio local
       setLocalUser(roomManager.localUser);
 
       return room;
@@ -336,13 +349,13 @@ export const WebRTCProvider = ({ children }) => {
 
   const joinRoom = async (roomId, name, instrument) => {
     if (!isInitialized || !roomManager) {
-      throw new Error('RoomManager não inicializado');
+      throw new Error('RoomManager nÃ£o inicializado');
     }
 
     try {
       const room = await roomManager.joinRoom(roomId, name, instrument);
 
-      // Atualizar usuário local
+      // Atualizar usuÃ¡rio local
       setLocalUser(roomManager.localUser);
 
       return room;
@@ -395,7 +408,7 @@ export const WebRTCProvider = ({ children }) => {
       return false;
     }
     await roomManager.setMusicMode(enabled);
-    // O estado musicMode será atualizado via callback onMusicModeChanged
+    // O estado musicMode serÃ¡ atualizado via callback onMusicModeChanged
     return true;
   };
 
@@ -436,7 +449,7 @@ export const WebRTCProvider = ({ children }) => {
 
   const shareFile = async (file) => {
     if (!isInitialized || !roomManager || !inRoom) {
-      throw new Error('Não conectado à sala');
+      throw new Error('NÃ£o conectado Ã  sala');
     }
     return roomManager.shareFile(file);
   };
@@ -468,7 +481,7 @@ export const WebRTCProvider = ({ children }) => {
     setLastRecording(null);
   };
 
-  // Funções de simulação/DevTools
+  // FunÃ§Ãµes de simulaÃ§Ã£o/DevTools
   const addFakeUser = (user) => {
     setUsers(prev => [...prev, user]);
   };

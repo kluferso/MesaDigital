@@ -5,18 +5,15 @@ import config from '../config';
 // Configuração do socket
 const socket = io(config.SERVER_URL, {
   ...config.SOCKET_OPTIONS,
-  reconnection: true,
-  reconnectionAttempts: Infinity,
-  reconnectionDelay: 1000,
-  timeout: 10000,
   autoConnect: true
 });
 
 // Criar o contexto
-const SocketContext = createContext({ 
+const SocketContext = createContext({
   socket: null,
   connected: false,
-  error: null 
+  error: null,
+  retryCount: 0
 });
 
 export function useSocket() {
@@ -42,8 +39,8 @@ export function SocketProvider({ children }) {
       console.log(`Socket desconectado: ${reason}`);
       setConnected(false);
       if (reason === 'io server disconnect') {
-        // O servidor desconectou o cliente, reconectar manualmente
-        setTimeout(() => socket.connect(), 1000);
+        // O servidor desconectou o cliente (socket.io não reconecta sozinho nesse caso)
+        socket.connect();
       }
     };
 

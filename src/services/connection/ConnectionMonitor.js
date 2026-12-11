@@ -299,6 +299,19 @@ class ConnectionMonitor {
    * @private
    */
   _handleSocketReconnect() {
+    // Processar fila de eventos pendentes
+    const eventQueue = [];
+    
+    // Armazenar eventos pendentes durante desconexão
+    this.socket.on('disconnect', () => {
+      eventQueue.push(...this.socket.listeners('message'));
+    });
+    
+    // Processar fila após reconexão
+    this.socket.on('connect', () => {
+      eventQueue.forEach(event => this.socket.emit(...event));
+      eventQueue.length = 0;
+    });
     // Tentar restabelecer conexões
     const disconnectedUsers = Array.from(this.disconnectedUsers);
 

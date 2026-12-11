@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useSocket } from './useSocket';
+import { useSocket } from '../contexts/SocketContext';
 
 export const useMusicPlayer = (roomId) => {
   const { socket } = useSocket();

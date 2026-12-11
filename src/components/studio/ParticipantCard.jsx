@@ -164,7 +164,7 @@ const ParticipantCard = ({
             <IconButton
               size="small"
               color={audioEnabled ? 'primary' : 'error'}
-              onClick={onToggleAudio}
+              onClick={() => onToggleAudio(!audioEnabled)}
             >
               {audioEnabled ? <MicIcon fontSize="small" /> : <MicOffIcon fontSize="small" />}
             </IconButton>
@@ -334,14 +334,14 @@ const ParticipantCard = ({
             <>
               <IconButton
                 color={audioEnabled ? 'primary' : 'error'}
-                onClick={onToggleAudio}
+                onClick={() => onToggleAudio(!audioEnabled)}
               >
                 {audioEnabled ? <MicIcon /> : <MicOffIcon />}
               </IconButton>
               
               <IconButton
                 color={videoEnabled ? 'primary' : 'error'}
-                onClick={onToggleVideo}
+                onClick={() => onToggleVideo && onToggleVideo(!videoEnabled)}
               >
                 {videoEnabled ? <VideocamIcon /> : <VideocamOffIcon />}
               </IconButton>

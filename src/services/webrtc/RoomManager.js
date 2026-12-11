@@ -15,6 +15,8 @@ class RoomManager {
     this.qualityMonitor = new QualityMonitor();
     this.roomId = null;
     this.users = new Map();
+  this.chatState = new Map();
+  this.metronomeState = new Map();
     this.localUser = null;
     this.callbacks = {};
     this.initialized = false;
@@ -159,32 +161,33 @@ class RoomManager {
    * @private
    */
   _setupSignalingHandlers() {
-    // Remover handlers existentes
-    this.socket.off('webrtc_signal');
+    if (!this._onWebRTCSignal) {
+      this._onWebRTCSignal = async (data) => {
+        const { from, signal, type } = data;
 
-    // Adicionar novos handlers
-    this.socket.on('webrtc_signal', async (data) => {
-      const { from, signal, type } = data;
+        console.log(`Sinal ${type} recebido de ${from}`);
 
-      console.log(`Sinal ${type} recebido de ${from}`);
-
-      try {
-        if (type === 'offer') {
-          await this.webRTC.processOffer(from, signal);
-        } else if (type === 'answer') {
-          await this.webRTC.processAnswer(from, signal);
-        } else if (type === 'candidate') {
-          await this.webRTC.addIceCandidate(from, signal);
+        try {
+          if (type === 'offer') {
+            await this.webRTC.processOffer(from, signal);
+          } else if (type === 'answer') {
+            await this.webRTC.processAnswer(from, signal);
+          } else if (type === 'candidate') {
+            await this.webRTC.addIceCandidate(from, signal);
+          }
+        } catch (error) {
+          console.error(`Erro ao processar sinal ${type} de ${from}:`, error);
+          this.triggerCallback('onError', {
+            type: 'signaling_error',
+            message: error.message,
+            error
+          });
         }
-      } catch (error) {
-        console.error(`Erro ao processar sinal ${type} de ${from}:`, error);
-        this.triggerCallback('onError', {
-          type: 'signaling_error',
-          message: error.message,
-          error
-        });
-      }
-    });
+      };
+    }
+
+    this.socket.off('webrtc_signal', this._onWebRTCSignal);
+    this.socket.on('webrtc_signal', this._onWebRTCSignal);
   }
 
   /**
@@ -192,46 +195,45 @@ class RoomManager {
    * @private
    */
   _setupRoomEventHandlers() {
-    // Quando um usuário entra na sala
-    this.socket.on('user_joined', (data) => {
-      const { user } = data;
+    if (!this._onUserJoined) {
+      this._onUserJoined = (data) => {
+        const user = data?.user || data;
+        if (!user || !user.id) return;
+        console.log(`Usu?rio entrou na sala: ${user.name} (${user.id})`);
+        this.users.set(user.id, user);
+        if (user.id !== this.socket.id) {
+          console.log(`Novo usu?rio ${user.name} entrou. Aguardando oferta de conex?o...`);
+        }
+        this.triggerCallback('onUserJoined', { user });
+      };
+    }
 
-      console.log(`Usuário entrou na sala: ${user.name} (${user.id})`);
+    if (!this._onUserLeft) {
+      this._onUserLeft = (data) => {
+        const userId = data?.userId || data?.user?.id || data?.id;
+        const userName = data?.userName || data?.user?.name || data?.name || 'Usu?rio';
+        if (!userId) return;
+        console.log(`Usu?rio saiu da sala: ${userName} (${userId})`);
+        if (this.webRTC.connections.has(userId)) {
+          this.webRTC.closePeerConnection(userId);
+        }
+        this.users.delete(userId);
+        this.triggerCallback('onUserLeft', { userId, userName });
+      };
+    }
 
-      // Adicionar à lista de usuários
-      this.users.set(user.id, user);
+    if (!this._onChatMessage) {
+      this._onChatMessage = (message) => {
+        this.triggerCallback('onChatMessage', message);
+      };
+    }
 
-      // Se não somos nós mesmos, aguardar conexão do novo usuário (ele iniciará)
-      if (user.id !== this.socket.id) {
-        console.log(`Novo usuário ${user.name} entrou. Aguardando oferta de conexão...`);
-        // Não iniciamos conexão aqui para evitar colisão (glare)
-        // O novo usuário (joinRoom) é responsável por iniciar a conexão
-      }
+    if (this._roomHandlersBound) return;
 
-      this.triggerCallback('onUserJoined', { user });
-    });
-
-    // Quando um usuário sai da sala
-    this.socket.on('user_left', (data) => {
-      const { userId, userName } = data;
-
-      console.log(`Usuário saiu da sala: ${userName} (${userId})`);
-
-      // Fechar conexão WebRTC
-      if (this.webRTC.connections.has(userId)) {
-        this.webRTC.closePeerConnection(userId);
-      }
-
-      // Remover da lista de usuários
-      this.users.delete(userId);
-
-      this.triggerCallback('onUserLeft', { userId, userName });
-    });
-
-    // Quando alguém envia uma mensagem no chat
-    this.socket.on('chat_message', (message) => {
-      this.triggerCallback('onChatMessage', message);
-    });
+    this.socket.on('user_joined', this._onUserJoined);
+    this.socket.on('user_left', this._onUserLeft);
+    this.socket.on('chat_message', this._onChatMessage);
+    this._roomHandlersBound = true;
   }
 
   /**
@@ -526,10 +528,11 @@ class RoomManager {
     this.localUser = null;
     this.users.clear();
 
-    // Remover handlers de eventos da sala
-    this.socket.off('user_joined');
-    this.socket.off('user_left');
-    this.socket.off('chat_message');
+    // Remover handlers de eventos da sala (apenas os próprios)
+    if (this._onUserJoined) this.socket.off('user_joined', this._onUserJoined);
+    if (this._onUserLeft) this.socket.off('user_left', this._onUserLeft);
+    if (this._onChatMessage) this.socket.off('chat_message', this._onChatMessage);
+    this._roomHandlersBound = false;
 
     this.triggerCallback('onRoomLeft');
   }

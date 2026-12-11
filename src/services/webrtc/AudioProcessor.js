@@ -111,23 +111,11 @@ class AudioProcessor {
    */
   setMusicMode(enabled) {
     if (this.musicMode === enabled) return;
-    
+
     this.musicMode = enabled;
     console.log(`AudioProcessor: Modo Música alterado para ${enabled}`);
-    
-    // Se ativado, forçar buffer menor para menor latência
-    if (enabled) {
-      // Em modo música, preferimos latência menor mesmo com risco de glitches
-      // Iterar sobre todos os processadores e ajustar buffer
-      this.processors.forEach((processor, userId) => {
-        // Nota: ScriptProcessor não permite mudar buffer size dinamicamente sem recriar
-        // Então vamos disparar uma renegociação de buffer na próxima oportunidade
-        // ou forçar um ajuste imediato se a qualidade permitir
-        
-        // Vamos ser agressivos: tentar 256 ou 128 se possível
-        this.adjustBufferSize(userId, 1.0); // Forçar reavaliação como se qualidade fosse perfeita
-      });
-    }
+    // A latência do caminho de audição é fixa (Web Audio direto); o que muda por
+    // modo agora são os parâmetros Opus negociados no SDP (WebRTCManager).
   }
 
   /**
@@ -144,7 +132,9 @@ class AudioProcessor {
     console.log(`Processando stream de áudio para ${userId}`);
 
     try {
-      // Criar nós de áudio
+      // Criar nós de áudio. A cadeia de audição é direta (source → analyzer → gain →
+      // master): um ScriptProcessorNode foi removido do caminho porque adicionava um
+      // buffer inteiro de latência e rodava na main thread, causando glitches no ensaio.
       const source = this.audioContext.createMediaStreamSource(stream);
       const analyzer = this.audioContext.createAnalyser();
       analyzer.fftSize = 2048;
@@ -153,28 +143,17 @@ class AudioProcessor {
       const gainNode = this.audioContext.createGain();
       gainNode.gain.value = 1.0;
 
-      // Criar nó de processamento para adaptação dinâmica
-      const processor = this.audioContext.createScriptProcessor(
-        this.bufferSize, 
-        2, // número de canais de entrada
-        2  // número de canais de saída
-      );
-
-      processor.onaudioprocess = this.createAudioProcessHandler(userId);
-
-      // Conectar nós
+      // Conectar nós (AnalyserNode é pass-through, não adiciona latência)
       source.connect(analyzer);
       analyzer.connect(gainNode);
-      gainNode.connect(processor);
-      processor.connect(this.masterGainNode);
+      gainNode.connect(this.masterGainNode);
 
       // Armazenar referências
       this.sources.set(userId, { source, stream });
       this.analyzers.set(userId, analyzer);
-      this.processors.set(userId, processor);
       this.gainNodes.set(userId, gainNode);
 
-      // Iniciar análise periódica
+      // Iniciar análise periódica (espectro + nível)
       this._startAnalysis(userId, analyzer);
 
       return {
@@ -194,92 +173,30 @@ class AudioProcessor {
   }
 
   /**
-   * Cria um manipulador para processamento de áudio
+   * Emite análise de nível (silêncio/picos/normal) a partir do AnalyserNode.
    * @private
    */
-  createAudioProcessHandler(userId) {
-    return (e) => {
-      try {
-        // Implementação para adaptação dinâmica do buffer
-        const inputBuffer = e.inputBuffer;
-        const outputBuffer = e.outputBuffer;
-        
-        // Copiar dados do buffer de entrada para o de saída
-        for (let channel = 0; channel < outputBuffer.numberOfChannels; channel++) {
-          const inputData = inputBuffer.getChannelData(channel);
-          const outputData = outputBuffer.getChannelData(channel);
-          
-          for (let i = 0; i < inputBuffer.length; i++) {
-            outputData[i] = inputData[i];
-          }
-        }
-        
-        // Análise de qualidade do áudio
-        this._analyzeAudioQuality(userId, inputBuffer);
-      } catch (error) {
-        console.error(`Erro no processamento de áudio para ${userId}:`, error);
-      }
-    };
-  }
+  _emitLevelAnalysis(userId, analyzer, timeData) {
+    analyzer.getFloatTimeDomainData(timeData);
 
-  /**
-   * Analisa a qualidade do áudio
-   * @private
-   */
-  _analyzeAudioQuality(userId, buffer) {
-    // Limitar frequência de eventos para evitar sobrecarga da UI
-    const now = Date.now();
-    if (this.lastAnalysisTime[userId] && (now - this.lastAnalysisTime[userId] < this.analysisInterval)) {
-      return;
-    }
-    this.lastAnalysisTime[userId] = now;
-
-    // Implementação simples para detectar silêncio e picos
     let sum = 0;
     let max = 0;
-    
-    // Analisar apenas o primeiro canal
-    const data = buffer.getChannelData(0);
-    
-    for (let i = 0; i < data.length; i++) {
-      const abs = Math.abs(data[i]);
+    for (let i = 0; i < timeData.length; i++) {
+      const abs = Math.abs(timeData[i]);
       sum += abs;
-      max = Math.max(max, abs);
+      if (abs > max) max = abs;
     }
-    
-    const avg = sum / data.length;
-    
-    // Detectar silêncio
+    const avg = sum / timeData.length;
+
     const isSilent = avg < 0.005 && max < 0.01;
-    
-    // Detectar picos (possível clipping)
     const hasPeaks = max > 0.99;
-    
-    if (isSilent) {
-      // Sem áudio detectável
-      this.triggerCallback('onAudioAnalysis', { 
-        userId, 
-        status: 'silent',
-        level: avg,
-        max
-      });
-    } else if (hasPeaks) {
-      // Possível clipping
-      this.triggerCallback('onAudioAnalysis', { 
-        userId, 
-        status: 'peaking',
-        level: avg,
-        max
-      });
-    } else {
-      // Áudio normal
-      this.triggerCallback('onAudioAnalysis', { 
-        userId, 
-        status: 'normal',
-        level: avg,
-        max
-      });
-    }
+
+    this.triggerCallback('onAudioAnalysis', {
+      userId,
+      status: isSilent ? 'silent' : hasPeaks ? 'peaking' : 'normal',
+      level: avg,
+      max
+    });
   }
 
   /**
@@ -291,6 +208,8 @@ class AudioProcessor {
     
     const bufferLength = analyzer.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
+    const timeData = new Float32Array(analyzer.fftSize);
+    let lastLevelTime = 0;
     
     const analyze = () => {
       if (!this.analyzers.has(userId)) return;
@@ -309,6 +228,13 @@ class AudioProcessor {
         highFreq,
         fullSpectrum: Array.from(dataArray)
       });
+
+      // Nível de volume com throttle (substitui a análise via ScriptProcessor)
+      const now = Date.now();
+      if (now - lastLevelTime >= this.analysisInterval) {
+        lastLevelTime = now;
+        this._emitLevelAnalysis(userId, analyzer, timeData);
+      }
       
       // Continuar análise
       requestAnimationFrame(analyze);
@@ -334,89 +260,14 @@ class AudioProcessor {
   }
 
   /**
-   * Ajusta o tamanho do buffer baseado na qualidade da conexão
+   * Mantido por compatibilidade de API: o caminho de audição não usa mais
+   * ScriptProcessorNode, então não há buffer de JavaScript para redimensionar.
+   * A adaptação de latência/perda agora é feita via SDP do Opus (WebRTCManager).
    * @param {string} userId - ID do usuário
    * @param {number} connectionQuality - Qualidade da conexão (0-1)
    */
   adjustBufferSize(userId, connectionQuality) {
-    if (!this.processors.has(userId)) {
-      console.log(`Não há processador para ${userId}`);
-      return;
-    }
-    
-    let newSize;
-    
-    // Ajustar tamanho do buffer baseado na qualidade e modo música
-    if (this.musicMode) {
-      // Modo Música: Prioridade máxima para baixa latência
-      // Tentamos manter o buffer o menor possível para garantir sincronia rítmica
-      if (connectionQuality < 0.2) {
-        // Conexão muito crítica, precisamos aumentar para evitar falhas graves
-        newSize = 1024;
-      } else if (connectionQuality < 0.5) {
-        // Conexão instável
-        newSize = 512;
-      } else {
-        // Conexão razoável a boa - latência mínima
-        // 256 samples @ 48kHz ~= 5.3ms de latência de processamento
-        newSize = 256;
-      }
-    } else {
-      // Modo Voz (Padrão): Prioridade para estabilidade e clareza de fala
-      if (connectionQuality < 0.3) {
-        // Conexão ruim - buffer maior para mais estabilidade
-        newSize = 1024;
-      } else if (connectionQuality < 0.7) {
-        // Conexão média
-        newSize = 512;
-      } else {
-        // Conexão boa - buffer menor para menos latência
-        newSize = 256;
-      }
-    }
-    
-    // Se o tamanho for diferente do atual, recriar o processador
-    if (newSize !== this.bufferSize && this.sources.has(userId)) {
-      console.log(`Ajustando tamanho do buffer para ${userId}: ${this.bufferSize} -> ${newSize}`);
-      
-      const oldProcessor = this.processors.get(userId);
-      const { source } = this.sources.get(userId);
-      const analyzer = this.analyzers.get(userId);
-      const gainNode = this.gainNodes.get(userId);
-      
-      // Desconectar o processador atual
-      if (oldProcessor) {
-        oldProcessor.disconnect();
-      }
-      
-      // Criar novo processador
-      const newProcessor = this.audioContext.createScriptProcessor(
-        newSize,
-        2,
-        2
-      );
-      
-      newProcessor.onaudioprocess = this.createAudioProcessHandler(userId);
-      
-      // Reconectar os nós
-      source.connect(analyzer);
-      analyzer.connect(gainNode);
-      gainNode.connect(newProcessor);
-      newProcessor.connect(this.masterGainNode);
-      
-      // Atualizar referência
-      this.processors.set(userId, newProcessor);
-      
-      // Atualizar tamanho do buffer
-      this.bufferSize = newSize;
-      
-      this.triggerCallback('onBufferSizeChanged', {
-        userId,
-        oldSize: this.bufferSize,
-        newSize,
-        connectionQuality
-      });
-    }
+    // no-op
   }
 
   /**

@@ -24,6 +24,8 @@ MesaDigital is a web-based platform that enables musicians to collaborate remote
 - **Media Streaming**: WebRTC
 - **State Management**: React Hooks
 - **Styling**: Material-UI theming and styled-components
+- **Deployment**: PythonAnywhere with WSGI
+- **Deployment**: PythonAnywhere with WSGI
 
 ## Prerequisites
 
