@@ -11,7 +11,11 @@ import {
   Divider
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { Send as SendIcon, EmojiEmotions as EmojiIcon } from '@mui/icons-material';
+import {
+  Send as SendIcon,
+  EmojiEmotions as EmojiIcon,
+  ChatBubbleOutline as ChatBubbleIcon
+} from '@mui/icons-material';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
 import { useSocket } from '../../contexts/SocketContext';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +56,7 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
   const { localUser, users } = useWebRTC();
   const { t } = useTranslation();
   const messagesEndRef = useRef(null);
+  const messagesAreaRef = useRef(null);
 
   // Obter socket e roomId do contexto se não forem passados como props
   const { socket: contextSocket } = useSocket();
@@ -94,9 +99,17 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
   }, [socket, roomId, onNewMessage, t]);
 
   // Rolar para a última mensagem quando uma nova é adicionada
+  // (apenas se o usuário já estiver próximo do fim ou for a própria mensagem)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    const area = messagesAreaRef.current;
+    const nearBottom = !area || area.scrollHeight - area.scrollTop - area.clientHeight < 120;
+    const last = messages[messages.length - 1];
+    const isOwnMessage = !!last && !!localUser && last.userId === localUser.id;
+
+    if (nearBottom || isOwnMessage) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [messages, localUser]);
 
   // Lidar com envio de mensagem
   const handleSendMessage = () => {
@@ -113,7 +126,7 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
   };
 
   // Lidar com tecla Enter
-  const handleKeyPress = (e) => {
+  const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
@@ -144,7 +157,7 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
 
   // Encontrar usuário pelo ID
   const findUser = (userId) => {
-    return users.find(user => user.id === userId) || { name: 'Unknown', instrument: '' };
+    return users.find(user => user.id === userId) || { name: t('chat.unknownUser'), instrument: '' };
   };
 
   // Agrupar mensagens por data
@@ -181,13 +194,36 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
       width: '100%'
     }}>
       {/* Área de mensagens */}
-      <Box sx={{
-        flexGrow: 1,
-        overflow: 'auto',
-        p: 2,
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
+      <Box
+        ref={messagesAreaRef}
+        role="log"
+        aria-label={t('chat.title')}
+        sx={{
+          flexGrow: 1,
+          overflow: 'auto',
+          p: 2,
+          display: 'flex',
+          flexDirection: 'column'
+        }}
+      >
+        {messages.length === 0 && (
+          <Box
+            role="status"
+            sx={{
+              flexGrow: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              opacity: 0.6
+            }}
+          >
+            <ChatBubbleIcon sx={{ fontSize: 48, mb: 1 }} />
+            <Typography variant="body2">{t('chat.noMessages')}</Typography>
+          </Box>
+        )}
+
         {messageGroups.map((group, groupIndex) => (
           <Box key={groupIndex}>
             {/* Cabeçalho de data */}
@@ -211,6 +247,10 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
               // Mensagem normal
               const isCurrentUser = message.userId === localUser?.id;
               const user = findUser(message.userId);
+              const prev = msgIndex > 0 ? group.messages[msgIndex - 1] : null;
+              const showHeader = !prev || prev.type === 'system' || prev.userId !== message.userId;
+              const messageDate = new Date(message.timestamp);
+              const validDate = !Number.isNaN(messageDate.getTime());
 
               return (
                 <Box
@@ -219,21 +259,25 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
                     display: 'flex',
                     flexDirection: isCurrentUser ? 'row-reverse' : 'row',
                     alignItems: 'flex-start',
-                    mb: 2
+                    mb: showHeader ? 2 : 0.5
                   }}
                 >
                   {!isCurrentUser && (
-                    <Avatar
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        mr: 1,
-                        bgcolor: 'secondary.main',
-                        fontSize: '0.875rem'
-                      }}
-                    >
-                      {user.name.charAt(0).toUpperCase()}
-                    </Avatar>
+                    showHeader ? (
+                      <Avatar
+                        sx={{
+                          width: 32,
+                          height: 32,
+                          mr: 1,
+                          bgcolor: 'secondary.main',
+                          fontSize: '0.875rem'
+                        }}
+                      >
+                        {user.name.charAt(0).toUpperCase()}
+                      </Avatar>
+                    ) : (
+                      <Box sx={{ width: 32, height: 32, mr: 1, flexShrink: 0 }} />
+                    )
                   )}
 
                   <Box sx={{
@@ -242,7 +286,7 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
                     alignItems: isCurrentUser ? 'flex-end' : 'flex-start',
                     maxWidth: 'calc(100% - 40px)'
                   }}>
-                    {!isCurrentUser && (
+                    {!isCurrentUser && showHeader && (
                       <Typography variant="caption" color="text.secondary" sx={{ ml: 1, mb: 0.5 }}>
                         {user.name}
                       </Typography>
@@ -252,7 +296,14 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
                       <Typography variant="body2">{message.text}</Typography>
                     </MessageBubble>
 
-                    <Typography variant="caption" color="text.secondary" sx={{ mx: 1 }}>
+                    <Typography
+                      variant="caption"
+                      component="time"
+                      color="text.secondary"
+                      dateTime={validDate ? messageDate.toISOString() : undefined}
+                      title={validDate ? messageDate.toLocaleString() : undefined}
+                      sx={{ mx: 1 }}
+                    >
                       {formatTime(message.timestamp)}
                     </Typography>
                   </Box>
@@ -286,12 +337,13 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
             placeholder={t('chat.typeMessage')}
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyDown}
             size="small"
+            inputProps={{ 'aria-label': t('chat.typeMessage') }}
             InputProps={{
               endAdornment: (
                 <InputAdornment position="end">
-                  <IconButton size="small">
+                  <IconButton size="small" aria-label="Emoji">
                     <EmojiIcon fontSize="small" />
                   </IconButton>
                 </InputAdornment>
