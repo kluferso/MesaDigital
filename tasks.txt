@@ -1,9 +1,48 @@
-# Ciclo 2 - fila autonoma (uma tarefa por linha).
-# REGRA GLOBAL PARA TODAS AS TAREFAS: usar apenas Edit/Write nos arquivos listados.
-# NUNCA usar Remove-Item -Recurse, NUNCA apagar diretorios, NUNCA fazer commit/push/reset/rebase.
-# Se achar que algo deve ser apagado, apenas descrever no relatorio final; nao apagar.
+# Fila autonoma do orquestrador global (uma tarefa por linha; comentarios '#' sao ignorados).
+# Guardrails: mudancas rodam em worktree por papel, com checkpoint automatico e merge no main.
+# PODE criar/editar/apagar arquivos dentro do escopo; remocoes devem ser justificadas no relatorio.
+# NUNCA toque em .git, .supervisor ou .worktrees; NUNCA rode git push, git reset --hard, git rebase ou force-push.
+# Conclusao exige npm run build OK (done-marker); falha promove a tarefa para papel mais forte.
+# Tarefas intercaladas entre 4 papeis: architect planeja, qa revisa, builder_core e builder_fast implementam em paralelo.
 
+[build] Criar design system em src/theme.js e src/index.css: paleta neon-musical, tipografia, espacos, radius, sombras, gradientes, animacoes e glassmorphism, sem remover exports existentes. Criterio: npm run build passa e tema continua importavel.
 
+[fast] Polir src/components/studio/ChatPanel.jsx: bolhas, timestamps, auto-scroll, empty state e aria. Criterio: npm run build passa.
 
+[architect] Planejar o redesign visual completo do MesaDigital (tema, Dashboard, Login, Studio, cards, acessibilidade e responsividade): liste arquivos exatos a alterar, convencoes a respeitar e riscos. Nao edite arquivos. Criterio: plano detalhado no relatorio final.
 
+[qa] Auditar o codigo atual de src/ e server/ buscando bugs logicos, seguranca e codigo morto; rodar npm run build e listar achados com arquivo:linha e gravidade terminando em RESULTADO:. Criterio: relatorio de revisao completo.
 
+[build] Redesenhar src/components/Dashboard.jsx e src/layouts/DashboardLayout.jsx: hero, cards de estatisticas, sidebar/topbar responsivos, transicoes e estados vazios. Criterio: npm run build passa e layout responsivo.
+
+[fast] Polir src/components/studio/MixerPanel.jsx: faders, tooltips, VU animado e cores por canal. Criterio: npm run build passa.
+
+[architect] Planejar otimizacoes de desempenho e confiabilidade do fluxo WebRTC/socket: identifique gargalos, handlers duplicados e testes necessarios, com arquivos e riscos. Nao edite arquivos. Criterio: plano detalhado no relatorio.
+
+[qa] Revisar os commits recentes do branch main e rodar npm run build; apontar regressos, riscos de merge e problemas de UI/UX com arquivo:linha e gravidade. Criterio: relatorio terminando em RESULTADO:.
+
+[build] Redesenhar src/components/EnhancedLoginScreen.jsx: entrada cinematografica com glass card, validacao inline, animacoes e acessibilidade. Criterio: npm run build passa.
+
+[fast] Polir src/components/studio/SettingsPanel.jsx: secoes, switches animados, tooltips e i18n. Criterio: npm run build passa.
+
+[build] Redesenhar src/components/studio/EnhancedStudioRoom.jsx: grid responsivo do estudio, docks colapsaveis, spotlight do palco, animacoes e estados de reconexao. Criterio: npm run build passa.
+
+[fast] Melhorar src/components/audio/VUMeter.jsx, src/components/audio/ConnectionQualityIndicator.jsx e src/components/icons/ConnectionQualityIcon.jsx: gradientes, animacao e estados. Criterio: npm run build passa.
+
+[build] Redesenhar src/components/studio/ParticipantCard.jsx: avatar com anel de audio, medidor, badges de status, menu de acoes e React.memo/useMemo. Criterio: npm run build passa e re-renders reduzidos (comentario explicativo).
+
+[fast] Melhorar src/components/features/Dashboard/NextEventWidget.jsx e src/components/features/Dashboard/QuickStatsWidget.jsx: cards ricos, sparkline CSS e hover. Criterio: npm run build passa.
+
+[build] Melhorar src/App.jsx e src/components/common/ErrorBoundary.jsx: transicoes entre rotas, boundary com fallback amigavel e banner global de conexao. Criterio: npm run build passa.
+
+[fast] Expandir src/i18n/locales/pt-BR.json, src/i18n/config.js e src/i18n.js: novas strings e helper t(). Criterio: npm run build passa.
+
+[build] Redesenhar src/components/studio/VideoGrid.jsx e src/components/studio/StageView.jsx: mosaico inteligente, foco no falante, vinheta de palco e animacoes. Criterio: npm run build passa.
+
+[fast] Polir src/components/tools/IdeaPad.jsx, src/components/tools/SimpleTuner.jsx, src/components/tools/SmartMetronome.jsx e src/components/tools/ToolsWrapper.jsx. Criterio: npm run build passa.
+
+[build] Modernizar src/components/studio/MusicPlayerPanel.jsx, src/components/studio/SetlistPanel.jsx e src/components/studio/SheetMusicPanel.jsx: player com waveform CSS, lista organizada e partituras com zoom. Criterio: npm run build passa.
+
+[fast] Criar testes src/services/connection/__tests__/ConnectionMonitor.test.js e src/services/webrtc/__tests__/TimeSyncService.test.js; atualizar README.md e criar docs/ARQUITETURA.md. Criterio: npm run build passa.
+
+[fast] Escrever docs/UX-GUIDELINES.md e docs/PERFORMANCE.md documentando as novas mudancas de UI. Criterio: npm run build passa.
