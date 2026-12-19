@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, Paper, Typography, Tooltip, IconButton } from '@mui/material';
+import { Box, Paper, Typography, Tooltip } from '@mui/material';
 import { CenterFocusStrong } from '@mui/icons-material';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
 import { useSocket } from '../../contexts/SocketContext';
@@ -8,7 +8,7 @@ import { useSocket } from '../../contexts/SocketContext';
 const STAGE_WIDTH = 600;
 const STAGE_HEIGHT = 400;
 
-const StageView = ({ roomId }) => {
+const StageView = ({ roomId, activeSpeakerId }) => {
   const { users, localUser } = useWebRTC();
   const { socket } = useSocket();
   const [positions, setPositions] = useState({}); // { userId: {x, y} }
@@ -36,19 +36,20 @@ const StageView = ({ roomId }) => {
 
   // Inicializar posições padrão
   useEffect(() => {
-    users.forEach((user, index) => {
-      if (!positions[user.id]) {
-        // Distribuir em arco
-        const angle = (Math.PI / (users.length + 1)) * (index + 1);
-        const r = STAGE_HEIGHT * 0.6;
-        const x = 0.5 + (Math.cos(angle) * 0.4 * -1); // 0 a 1
-        const y = 0.8 - (Math.sin(angle) * 0.5); // 0 a 1
-        
-        setPositions(prev => ({
-          ...prev,
-          [user.id]: { x, y }
-        }));
-      }
+    setPositions(prev => {
+      let changed = false;
+      const next = { ...prev };
+      users.forEach((user, index) => {
+        if (!next[user.id]) {
+          // Distribuir em arco
+          const angle = (Math.PI / (users.length + 1)) * (index + 1);
+          const x = 0.5 + (Math.cos(angle) * 0.4 * -1); // 0 a 1
+          const y = 0.8 - (Math.sin(angle) * 0.5); // 0 a 1
+          next[user.id] = { x, y };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
     });
   }, [users]);
 
@@ -120,10 +121,20 @@ const StageView = ({ roomId }) => {
         backgroundSize: '50px 50px'
       }} />
 
+      {/* Vinheta do palco */}
+      <Box sx={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        zIndex: 5,
+        background: 'radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,0.6) 100%)'
+      }} />
+
       {/* Users */}
       {users.map(user => {
         const pos = positions[user.id] || { x: 0.5, y: 0.5 };
         const isMe = user.id === localUser?.id;
+        const isSpeaking = user.id === activeSpeakerId;
         
         return (
           <Tooltip key={user.id} title={`${user.name} (${user.instrument})`}>
@@ -138,8 +149,10 @@ const StageView = ({ roomId }) => {
                 height: 48,
                 borderRadius: '50%',
                 bgcolor: isMe ? 'primary.main' : 'secondary.main',
-                border: '2px solid white',
-                boxShadow: `0 0 20px ${isMe ? 'rgba(98, 0, 234, 0.5)' : 'rgba(3, 218, 198, 0.5)'}`,
+                border: isSpeaking ? '2px solid #4caf50' : '2px solid white',
+                boxShadow: isSpeaking
+                  ? '0 0 24px rgba(76, 175, 80, 0.85)'
+                  : `0 0 20px ${isMe ? 'rgba(98, 0, 234, 0.5)' : 'rgba(3, 218, 198, 0.5)'}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -151,6 +164,20 @@ const StageView = ({ roomId }) => {
                 }
               }}
             >
+              {isSpeaking && (
+                <Box sx={{
+                  position: 'absolute',
+                  inset: -6,
+                  borderRadius: '50%',
+                  border: '2px solid rgba(76, 175, 80, 0.8)',
+                  pointerEvents: 'none',
+                  animation: 'stagePulse 1.4s ease-out infinite',
+                  '@keyframes stagePulse': {
+                    '0%': { transform: 'scale(1)', opacity: 0.8 },
+                    '100%': { transform: 'scale(1.5)', opacity: 0 }
+                  }
+                }} />
+              )}
               <Typography variant="body2" fontWeight="bold" sx={{ color: 'black' }}>
                 {user.name.charAt(0).toUpperCase()}
               </Typography>

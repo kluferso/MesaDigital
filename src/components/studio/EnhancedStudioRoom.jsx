@@ -13,8 +13,6 @@ import {
   Tab,
   Drawer,
   useMediaQuery,
-  Avatar,
-  Fade,
   CircularProgress,
   Backdrop,
   Tooltip,
@@ -38,6 +36,9 @@ import {
   CloseFullscreen as MinimizeIcon,
   OpenInFull as ExpandIcon,
   ArrowBack as BackIcon,
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  GraphicEq as SpotlightIcon,
   Share as ShareIcon,
   CloudSync as CloudSyncIcon,
   CenterFocusStrong,
@@ -64,8 +65,7 @@ import ParticipantCard from './ParticipantCard';
 import Metronome from './Metronome';
 import StageView from './StageView';
 import VideoGrid from './VideoGrid';
-import { INSTRUMENTS, getInstrumentIcon } from '../icons/InstrumentIcons';
-import { ConnectionQualityIcon, ReconnectingIcon } from '../icons/ConnectionQualityIcon';
+import { ReconnectingIcon } from '../icons/ConnectionQualityIcon';
 import { motion } from 'framer-motion';
 
 // Constantes para animaÃ§Ã£o
@@ -124,6 +124,14 @@ const EnhancedStudioRoom = () => {
   const [showReconnectingBackdrop, setShowReconnectingBackdrop] = useState(false);
   const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
   const [centerView, setCenterView] = useState('stage');
+  const [leftDockOpen, setLeftDockOpen] = useState(() => localStorage.getItem('studio_leftDockOpen') !== 'false');
+  const [rightDockOpen, setRightDockOpen] = useState(() => localStorage.getItem('studio_rightDockOpen') !== 'false');
+
+  // Falante em destaque (spotlight do palco)
+  const activeSpeakerId = Object.entries(audioLevels || {})
+    .filter(([, level]) => level?.status === 'speaking')
+    .sort((a, b) => (b[1]?.level || 0) - (a[1]?.level || 0))[0]?.[0];
+  const activeSpeaker = [localUser, ...users].find(user => user?.id === activeSpeakerId);
 
   // Estados para redimensionamento de painÃ©is (Resizable Panels)
   const [leftPanelWidth, setLeftPanelWidth] = useState(() => {
@@ -147,6 +155,19 @@ const EnhancedStudioRoom = () => {
   useEffect(() => {
     rightWidthRef.current = rightPanelWidth;
   }, [rightPanelWidth]);
+
+  useEffect(() => {
+    localStorage.setItem('studio_leftDockOpen', String(leftDockOpen));
+  }, [leftDockOpen]);
+
+  useEffect(() => {
+    localStorage.setItem('studio_rightDockOpen', String(rightDockOpen));
+  }, [rightDockOpen]);
+
+  // Em telas menores o dock de participantes inicia recolhido
+  useEffect(() => {
+    if (isTablet) setLeftDockOpen(false);
+  }, [isTablet]);
 
   // Handlers para redimensionamento
   const startResizingLeft = (e) => {
@@ -387,74 +408,108 @@ useEffect(() => {
     return (
       <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden', gap: 0 }}>
         {/* COLUNA ESQUERDA: Participantes e Mixer Compacto */}
-        <Box sx={{ width: leftPanelWidth, minWidth: 200, height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <Paper sx={{ height: '100%', p: 2, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 0 }}>
-            <Typography variant="subtitle1" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <GroupIcon fontSize="small" /> {t('studio.participants')}
-            </Typography>
-            <Box sx={{ flexGrow: 1, overflowY: 'auto', pr: 1 }}>
-              {/* Card do usuÃ¡rio local */}
-              <Box sx={{ mb: 2 }}>
-                <ParticipantCard
-                   user={localUser}
-                   isLocal={true}
-                   audioEnabled={audioEnabled}
-                   videoEnabled={videoEnabled}
-                   onToggleAudio={toggleAudio}
-                   onToggleVideo={() => toggleVideo(!videoEnabled)}
-                   instrument={localUser?.instrument}
-                   connectionQuality={{ score: 1 }}
-                   connectionState="connected"
-                   compact={true}
-                />
-              </Box>
-              <Divider sx={{ mb: 2 }} />
-              {/* Lista de outros usuÃ¡rios */}
-              {users.filter(u => u.id !== localUser?.id).map(user => (
-                <Box key={user.id} sx={{ mb: 1 }}>
-                  <ParticipantCard
-                    user={user}
-                    volume={userVolumes[user.id] || 1}
-                    isMuted={userVolumes[user.id] === 0}
-                    onVolumeChange={(vol) => setUserVolume(user.id, vol)}
-                    connectionQuality={{ score: getConnectionQualityScore(user.id) }}
-                    connectionState={connectionStates[user.id] || 'connected'}
-                    instrument={user.instrument}
-                    audioLevel={audioLevels[user.id]?.level || 0}
-                    audioStatus={audioLevels[user.id]?.status || 'normal'}
-                    compact={true}
-                  />
+        {leftDockOpen ? (
+          <>
+            <Box sx={{ width: leftPanelWidth, minWidth: 200, height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <Paper sx={{ height: '100%', p: 2, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <GroupIcon fontSize="small" /> {t('studio.participants')}
+                  </Typography>
+                  <Tooltip title={t('studio.collapseDock', 'Recolher painel')}>
+                    <IconButton size="small" onClick={() => setLeftDockOpen(false)}>
+                      <ChevronLeftIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 </Box>
-              ))}
+                <Box sx={{ flexGrow: 1, overflowY: 'auto', pr: 1 }}>
+                  {/* Card do usuÃ¡rio local */}
+                  <Box sx={{ mb: 2 }}>
+                    <ParticipantCard
+                       user={localUser}
+                       isLocal={true}
+                       audioEnabled={audioEnabled}
+                       videoEnabled={videoEnabled}
+                       onToggleAudio={toggleAudio}
+                       onToggleVideo={() => toggleVideo(!videoEnabled)}
+                       instrument={localUser?.instrument}
+                       connectionQuality={{ score: 1 }}
+                       connectionState="connected"
+                       compact={true}
+                    />
+                  </Box>
+                  <Divider sx={{ mb: 2 }} />
+                  {/* Lista de outros usuÃ¡rios */}
+                  {users.filter(u => u.id !== localUser?.id).map(user => (
+                    <Box key={user.id} sx={{ mb: 1 }}>
+                      <ParticipantCard
+                        user={user}
+                        volume={userVolumes[user.id] || 1}
+                        isMuted={userVolumes[user.id] === 0}
+                        onVolumeChange={(vol) => setUserVolume(user.id, vol)}
+                        connectionQuality={{ score: getConnectionQualityScore(user.id) }}
+                        connectionState={connectionStates[user.id] || 'connected'}
+                        instrument={user.instrument}
+                        audioLevel={audioLevels[user.id]?.level || 0}
+                        audioStatus={audioLevels[user.id]?.status || 'normal'}
+                        compact={true}
+                      />
+                    </Box>
+                  ))}
+                </Box>
+                <Divider sx={{ my: 1 }} />
+                <Box>
+                   <Typography variant="caption" color="text.secondary">{t('studio.quickMixer')}</Typography>
+                   {/* Mini mixer controls could go here */}
+                </Box>
+              </Paper>
             </Box>
-            <Divider sx={{ my: 1 }} />
-            <Box>
-               <Typography variant="caption" color="text.secondary">{t('studio.quickMixer')}</Typography>
-               {/* Mini mixer controls could go here */}
-            </Box>
-          </Paper>
-        </Box>
 
-        {/* Resizer Esquerdo */}
-        <Box
-          onMouseDown={startResizingLeft}
-          sx={{
-            width: '6px',
-            cursor: 'col-resize',
-            bgcolor: 'background.default',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderLeft: '1px solid',
-            borderRight: '1px solid',
-            borderColor: 'divider',
-            '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
-            transition: 'all 0.2s',
-            zIndex: 10
-          }}
-        >
-            <Box sx={{ width: '2px', height: '20px', bgcolor: 'text.disabled', borderRadius: 1 }} />
-        </Box>
+            {/* Resizer Esquerdo */}
+            <Box
+              onMouseDown={startResizingLeft}
+              sx={{
+                width: '6px',
+                cursor: 'col-resize',
+                bgcolor: 'background.default',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderLeft: '1px solid',
+                borderRight: '1px solid',
+                borderColor: 'divider',
+                '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
+                transition: 'all 0.2s',
+                zIndex: 10
+              }}
+            >
+                <Box sx={{ width: '2px', height: '20px', bgcolor: 'text.disabled', borderRadius: 1 }} />
+            </Box>
+          </>
+        ) : (
+          <Paper
+            elevation={0}
+            sx={{
+              width: 48,
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              py: 1,
+              gap: 1,
+              borderRadius: 0,
+              borderRight: '1px solid',
+              borderColor: 'divider'
+            }}
+          >
+            <Tooltip title={t('studio.expandDock', 'Expandir painel')}>
+              <IconButton size="small" onClick={() => setLeftDockOpen(true)}>
+                <ChevronRightIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <GroupIcon fontSize="small" color="action" />
+          </Paper>
+        )}
 
         {/* COLUNA CENTRAL: Palco e VÃ­deo (Spotlight) */}
         <Box sx={{ flexGrow: 1, height: '100%', minWidth: 300, display: 'flex', flexDirection: 'column' }}>
@@ -470,6 +525,17 @@ useEffect(() => {
             }}>
                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                  <Typography variant="subtitle1" sx={{ color: 'white' }}>{t('studio.stageTitle')}</Typography>
+
+                 {reconnectingAlert && (
+                   <Chip
+                     icon={<ReconnectingIcon size={16} />}
+                     label={t('studio.reconnectingCount', { count: reconnectingUsers.length, defaultValue: `${reconnectingUsers.length} reconectando` })}
+                     size="small"
+                     color="warning"
+                     variant="outlined"
+                     sx={{ animation: 'pulse 1.5s infinite' }}
+                   />
+                 )}
                  
                  {/* Alternar VisualizaÃ§Ã£o Central */}
                  <Box sx={{ display: 'flex', bgcolor: 'rgba(255,255,255,0.1)', borderRadius: 1, p: 0.5 }}>
@@ -527,102 +593,169 @@ useEffect(() => {
 
             {/* VisualizaÃ§Ã£o Principal */}
             <Box sx={{ flexGrow: 1, position: 'relative', height: '100%', overflow: 'hidden' }}>
-               {centerView === 'stage' ? (
-                 <>
-                   {/* Camada do Palco Virtual (Posicionamento) */}
-                   <StageView roomId={roomId} />
-                   
-                   {/* Camada de VÃ­deo (Overlay ou Grid - ImplementaÃ§Ã£o futura mais robusta) */}
-                   {videoEnabled && (
-                     <Box sx={{ 
-                       position: 'absolute', 
-                       bottom: 20, 
-                       right: 20, 
-                       width: 160, 
-                       height: 120, 
-                       bgcolor: '#222', 
-                       borderRadius: 2, 
-                       border: '1px solid #444',
-                       overflow: 'hidden',
-                       boxShadow: 3
-                     }}>
-                       {/* Local Video Preview */}
-                       <video 
-                         ref={ref => {
-                           if (ref && localUser?.stream) ref.srcObject = localUser.stream;
-                         }}
-                         autoPlay 
-                         muted 
-                         playsInline 
-                         style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                       />
-                       <Typography variant="caption" sx={{ position: 'absolute', bottom: 2, left: 5, color: 'white', bgcolor: 'rgba(0,0,0,0.5)', px: 0.5, borderRadius: 0.5 }}>
-                         {t('studio.you')}
-                       </Typography>
-                     </Box>
-                   )}
-                 </>
-               ) : centerView === 'grid' ? (
-                 <VideoGrid />
-               ) : (
-                 <Box sx={{ height: '100%', bgcolor: 'background.paper' }}>
-                   <SheetMusicPanel />
-                 </Box>
+               {/* Spotlight do falante */}
+               {activeSpeaker && centerView === 'stage' && (
+                 <motion.div
+                   initial={{ opacity: 0, y: -8 }}
+                   animate={{ opacity: 1, y: 0 }}
+                   style={{ position: 'absolute', top: 16, left: 16, zIndex: 20 }}
+                 >
+                   <Box sx={{
+                     display: 'flex',
+                     alignItems: 'center',
+                     gap: 1,
+                     px: 1.5,
+                     py: 0.75,
+                     borderRadius: 5,
+                     bgcolor: 'rgba(76, 175, 80, 0.15)',
+                     border: '1px solid rgba(76, 175, 80, 0.5)',
+                     backdropFilter: 'blur(6px)'
+                   }}>
+                     <SpotlightIcon sx={{ fontSize: 18, color: 'success.light' }} />
+                     <Typography variant="caption" sx={{ color: 'white', fontWeight: 600 }}>
+                       {activeSpeaker.id === localUser?.id ? t('studio.you') : activeSpeaker.name}
+                     </Typography>
+                   </Box>
+                 </motion.div>
                )}
+
+               <Box
+                 component={motion.div}
+                 key={centerView}
+                 initial={{ opacity: 0 }}
+                 animate={{ opacity: 1 }}
+                 transition={{ duration: 0.2 }}
+                 sx={{ height: '100%' }}
+               >
+                 {centerView === 'stage' ? (
+                   <>
+                     {/* Camada do Palco Virtual (Posicionamento) */}
+                     <StageView roomId={roomId} activeSpeakerId={activeSpeakerId} />
+                     
+                     {/* Camada de VÃ­deo (Overlay ou Grid - ImplementaÃ§Ã£o futura mais robusta) */}
+                     {videoEnabled && (
+                       <Box sx={{ 
+                         position: 'absolute', 
+                         bottom: 20, 
+                         right: 20, 
+                         width: 160, 
+                         height: 120, 
+                         bgcolor: '#222', 
+                         borderRadius: 2, 
+                         border: '1px solid #444',
+                         overflow: 'hidden',
+                         boxShadow: 3
+                       }}>
+                         {/* Local Video Preview */}
+                         <video 
+                           ref={ref => {
+                             if (ref && localUser?.stream) ref.srcObject = localUser.stream;
+                           }}
+                           autoPlay 
+                           muted 
+                           playsInline 
+                           style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                         />
+                         <Typography variant="caption" sx={{ position: 'absolute', bottom: 2, left: 5, color: 'white', bgcolor: 'rgba(0,0,0,0.5)', px: 0.5, borderRadius: 0.5 }}>
+                           {t('studio.you')}
+                         </Typography>
+                       </Box>
+                     )}
+                   </>
+                 ) : centerView === 'grid' ? (
+                   <VideoGrid />
+                 ) : (
+                   <Box sx={{ height: '100%', bgcolor: 'background.paper' }}>
+                     <SheetMusicPanel />
+                   </Box>
+                 )}
+               </Box>
             </Box>
           </Paper>
         </Box>
 
-        {/* Resizer Direito */}
-        <Box
-          onMouseDown={startResizingRight}
-          sx={{
-            width: '6px',
-            cursor: 'col-resize',
-            bgcolor: 'background.default',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderLeft: '1px solid',
-            borderRight: '1px solid',
-            borderColor: 'divider',
-            '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
-            transition: 'all 0.2s',
-            zIndex: 10
-          }}
-        >
-            <Box sx={{ width: '2px', height: '20px', bgcolor: 'text.disabled', borderRadius: 1 }} />
-        </Box>
+        {rightDockOpen ? (
+          <>
+            {/* Resizer Direito */}
+            <Box
+              onMouseDown={startResizingRight}
+              sx={{
+                width: '6px',
+                cursor: 'col-resize',
+                bgcolor: 'background.default',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderLeft: '1px solid',
+                borderRight: '1px solid',
+                borderColor: 'divider',
+                '&:hover': { bgcolor: 'primary.main', opacity: 0.5 },
+                transition: 'all 0.2s',
+                zIndex: 10
+              }}
+            >
+                <Box sx={{ width: '2px', height: '20px', bgcolor: 'text.disabled', borderRadius: 1 }} />
+            </Box>
 
-        {/* COLUNA DIREITA: Chat, Setlist e Ferramentas */}
-        <Box sx={{ width: rightPanelWidth, minWidth: 200, height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <Paper sx={{ height: '100%', display: 'flex', flexDirection: 'column', borderRadius: 0 }}>
-            <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-              <Tabs 
-                value={activeTab === 1 ? 0 : (activeTab === 6 ? 1 : (activeTab === 4 ? 2 : 0))} 
-                onChange={(_, v) => {
-                  if (v === 0) setActiveTab(1);
-                  else if (v === 1) setActiveTab(6);
-                  else if (v === 2) setActiveTab(4);
-                }} 
-                variant="fullWidth"
-                size="small"
-                sx={{ minHeight: 48 }}
-              >
-                <Tab icon={<ChatIcon fontSize="small" />} aria-label={t('studio.tabChat')} />
-                <Tab icon={<SetlistIcon fontSize="small" />} aria-label={t('setlist.title', 'RepertÃ³rio')} />
-                <Tab icon={<SettingsIcon fontSize="small" />} aria-label={t('studio.tabSettings')} />
-              </Tabs>
+            {/* COLUNA DIREITA: Chat, Setlist e Ferramentas */}
+            <Box sx={{ width: rightPanelWidth, minWidth: 200, height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <Paper sx={{ height: '100%', display: 'flex', flexDirection: 'column', borderRadius: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+                  <Tabs 
+                    value={activeTab === 1 ? 0 : (activeTab === 6 ? 1 : (activeTab === 4 ? 2 : 0))} 
+                    onChange={(_, v) => {
+                      if (v === 0) setActiveTab(1);
+                      else if (v === 1) setActiveTab(6);
+                      else if (v === 2) setActiveTab(4);
+                    }} 
+                    variant="fullWidth"
+                    size="small"
+                    sx={{ flexGrow: 1, minHeight: 48 }}
+                  >
+                    <Tab icon={<ChatIcon fontSize="small" />} aria-label={t('studio.tabChat')} />
+                    <Tab icon={<SetlistIcon fontSize="small" />} aria-label={t('setlist.title', 'RepertÃ³rio')} />
+                    <Tab icon={<SettingsIcon fontSize="small" />} aria-label={t('studio.tabSettings')} />
+                  </Tabs>
+                  <Tooltip title={t('studio.collapseDock', 'Recolher painel')}>
+                    <IconButton size="small" onClick={() => setRightDockOpen(false)} sx={{ mx: 0.5 }}>
+                      <ChevronRightIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+                <Box sx={{ flexGrow: 1, overflow: 'hidden' }}>
+                   {activeTab === 1 && <ChatPanel />}
+                   {activeTab === 6 && <SetlistPanel />}
+                   {activeTab === 4 && <SettingsPanel />}
+                   {/* Fallback for desktop initial state if needed */}
+                   {![1, 4, 6].includes(activeTab) && isMobile === false && <ChatPanel />}
+                </Box>
+              </Paper>
             </Box>
-            <Box sx={{ flexGrow: 1, overflow: 'hidden' }}>
-               {activeTab === 1 && <ChatPanel />}
-               {activeTab === 6 && <SetlistPanel />}
-               {activeTab === 4 && <SettingsPanel />}
-               {/* Fallback for desktop initial state if needed */}
-               {![1, 4, 6].includes(activeTab) && isMobile === false && <ChatPanel />}
-            </Box>
+          </>
+        ) : (
+          <Paper
+            elevation={0}
+            sx={{
+              width: 48,
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              py: 1,
+              gap: 1,
+              borderRadius: 0,
+              borderLeft: '1px solid',
+              borderColor: 'divider'
+            }}
+          >
+            <Tooltip title={t('studio.expandDock', 'Expandir painel')}>
+              <IconButton size="small" onClick={() => setRightDockOpen(true)}>
+                <ChevronLeftIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <ChatIcon fontSize="small" color="action" />
           </Paper>
-        </Box>
+        )}
       </Box>
     );
   };
@@ -949,35 +1082,6 @@ useEffect(() => {
         
         {/* NavegaÃ§Ã£o mobile apenas */}
         {isMobile && renderNavigationTabs()}
-        
-        {/* NavegaÃ§Ã£o mobile via drawer */}
-        {isMobile && (
-          <Paper
-            elevation={1}
-            sx={{
-              mb: 3,
-              borderRadius: 2,
-              overflow: 'hidden',
-              display: { xs: 'block', md: 'none' }
-            }}
-          >
-            <Tabs
-              value={activeTab}
-              onChange={(_, newValue) => setActiveTab(newValue)}
-              variant="fullWidth"
-              textColor="primary"
-              indicatorColor="primary"
-            >
-              <Tab icon={<GroupIcon />} />
-              <Tab icon={<ChatIcon />} />
-              <Tab icon={<VolumeUpIcon />} />
-              <Tab icon={<CenterFocusStrong />} />
-              <Tab icon={<SettingsIcon />} />
-              <Tab icon={<MusicNoteIcon />} />
-              <Tab icon={<SetlistIcon />} />
-            </Tabs>
-          </Paper>
-        )}
         
         {/* ConteÃºdo principal */}
         <Box sx={{ flexGrow: 1 }}>

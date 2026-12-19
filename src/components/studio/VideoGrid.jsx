@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Box, Grid, Paper, Typography, Avatar, IconButton, Tooltip } from '@mui/material';
-import { MicOff, Mic, VideocamOff } from '@mui/icons-material';
+import { Box, Paper, Typography, Avatar, Tooltip } from '@mui/material';
+import { MicOff, VideocamOff } from '@mui/icons-material';
+import { motion } from 'framer-motion';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
-import { useTranslation } from 'react-i18next';
 import { getInstrumentIcon } from '../icons/InstrumentIcons';
 import { ConnectionQualityIcon, ReconnectingIcon } from '../icons/ConnectionQualityIcon';
 
@@ -89,6 +89,28 @@ const VideoPlayer = ({ stream, isLocal = false, name, instrument, isAudioMuted, 
           </Box>
         )}
 
+        {/* Overlay de reconexão */}
+        {connectionState === 'reconnecting' && (
+          <Box sx={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+            bgcolor: 'rgba(0,0,0,0.55)'
+          }}>
+            <Box sx={{ animation: 'pulse 1.5s infinite' }}>
+              <ReconnectingIcon size={28} color="#ff9800" />
+            </Box>
+            <Typography variant="caption" sx={{ color: '#ffb74d' }}>
+              Reconectando...
+            </Typography>
+          </Box>
+        )}
+
         {/* Overlay Info */}
         <Box sx={{ 
           position: 'absolute', 
@@ -117,7 +139,6 @@ const VideoPlayer = ({ stream, isLocal = false, name, instrument, isAudioMuted, 
 
 const VideoGrid = () => {
   const { users, userStreams, localUser, audioEnabled, videoEnabled, audioLevels, connectionStates } = useWebRTC();
-  const { t } = useTranslation();
 
   // Helper para simular score de qualidade (já que não temos dados reais em tempo real ainda)
   const getConnectionQualityScore = (userId, state) => {
@@ -157,26 +178,51 @@ const VideoGrid = () => {
     }))
   ];
 
-  // Calculate grid size based on participant count
-  const getGridSize = (count) => {
-    if (count <= 1) return 12;
-    if (count <= 2) return 6;
-    if (count <= 4) return 6;
-    if (count <= 6) return 4;
-    return 3;
-  };
+  // Foco no falante: quem está falando ganha destaque no mosaico
+  const activeSpeaker = allParticipants.find(p => p.isSpeaking);
+  const orderedParticipants = activeSpeaker
+    ? [activeSpeaker, ...allParticipants.filter(p => p.id !== activeSpeaker.id)]
+    : allParticipants;
 
-  const gridSize = getGridSize(allParticipants.length);
+  const count = allParticipants.length;
+  const columns = count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : 4;
 
   return (
     <Box sx={{ flexGrow: 1, p: 2, overflowY: 'auto', height: '100%' }}>
-      <Grid container spacing={2} justifyContent="center" alignItems="center" sx={{ minHeight: '100%' }}>
-        {allParticipants.map((participant) => (
-          <Grid item xs={12} sm={gridSize} md={gridSize} key={participant.id}>
-             <VideoPlayer {...participant} />
-          </Grid>
-        ))}
-      </Grid>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 2,
+          alignItems: 'center',
+          minHeight: '100%',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: `repeat(${Math.min(columns, 2)}, minmax(0, 1fr))`,
+            md: `repeat(${Math.min(columns, 3)}, minmax(0, 1fr))`,
+            lg: `repeat(${columns}, minmax(0, 1fr))`
+          }
+        }}
+      >
+        {orderedParticipants.map((participant, index) => {
+          const isSpotlight = participant.id === activeSpeaker?.id && count > 1;
+          return (
+            <Box
+              key={participant.id}
+              component={motion.div}
+              layout
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.2) }}
+              sx={{
+                minWidth: 0,
+                gridColumn: isSpotlight ? { xs: 'span 1', sm: 'span 2' } : 'span 1'
+              }}
+            >
+              <VideoPlayer {...participant} />
+            </Box>
+          );
+        })}
+      </Box>
     </Box>
   );
 };
