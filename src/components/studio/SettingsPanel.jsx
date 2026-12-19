@@ -24,8 +24,68 @@ import {
   RestartAlt as ResetIcon,
   InfoOutlined as InfoIcon
 } from '@mui/icons-material';
+import { motion } from 'framer-motion';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
 import { useTranslation } from 'react-i18next';
+
+const ANIMATION_DURATION = 0.4;
+
+/**
+ * Seção do painel com cabeçalho e animação de entrada
+ */
+const SettingsSection = ({ icon, title, delay = 0, children }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 16 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: ANIMATION_DURATION, delay }}
+    style={{ height: '100%' }}
+  >
+    <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+        {icon}
+        <Typography variant="subtitle1">{title}</Typography>
+      </Box>
+      {children}
+    </Paper>
+  </motion.div>
+);
+
+/**
+ * Linha de configuração com switch, rótulo e tooltip opcional
+ */
+const SettingSwitch = ({ checked, onChange, label, tooltip, delay = 0 }) => (
+  <motion.div
+    initial={{ opacity: 0, x: -8 }}
+    animate={{ opacity: 1, x: 0 }}
+    transition={{ duration: ANIMATION_DURATION, delay }}
+  >
+    <FormControlLabel
+      control={
+        <Switch checked={checked} onChange={onChange} color="primary" />
+      }
+      label={
+        tooltip ? (
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            {label}
+            <Tooltip title={tooltip} arrow placement="top">
+              <IconButton
+                size="small"
+                aria-label={label}
+                sx={{ ml: 0.5 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <InfoIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        ) : (
+          label
+        )
+      }
+      sx={{ display: 'block', mb: 1 }}
+    />
+  </motion.div>
+);
 
 /**
  * Painel de configurações da sala
@@ -33,7 +93,7 @@ import { useTranslation } from 'react-i18next';
 const SettingsPanel = () => {
   const { t } = useTranslation();
   const { audioEnabled, toggleAudio } = useWebRTC();
-  
+
   // Estados locais
   const [bufferSize, setBufferSize] = useState(512);
   const [noiseSuppression, setNoiseSuppression] = useState(true);
@@ -42,14 +102,14 @@ const SettingsPanel = () => {
   const [latencyHint, setLatencyHint] = useState('interactive');
   const [bitrate, setBitrate] = useState(96);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
-  
+
   // Manipulador de salvamento
   const handleSaveSettings = () => {
     // Simulação de salvamento (aqui implementaríamos a lógica real)
     setShowSuccessMessage(true);
     setTimeout(() => setShowSuccessMessage(false), 3000);
   };
-  
+
   // Manipulador de redefinição
   const handleResetSettings = () => {
     setBufferSize(512);
@@ -59,7 +119,7 @@ const SettingsPanel = () => {
     setLatencyHint('interactive');
     setBitrate(96);
   };
-  
+
   return (
     <Box sx={{ maxWidth: 800, mx: 'auto' }}>
       <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
@@ -67,112 +127,59 @@ const SettingsPanel = () => {
           <SettingsIcon color="primary" sx={{ mr: 1 }} />
           <Typography variant="h6">{t('settings.audioSettings')}</Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 3 }} />
-        
+
         {showSuccessMessage && (
           <Alert severity="success" sx={{ mb: 3 }}>
             {t('settings.saved')}
           </Alert>
         )}
-        
+
         <Grid container spacing={3}>
           {/* Configurações do microfone */}
           <Grid item xs={12} md={6}>
-            <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <MicIcon fontSize="small" sx={{ mr: 1 }} />
-                <Typography variant="subtitle1">{t('settings.microphone')}</Typography>
-              </Box>
-              
-              <FormControlLabel
-                control={
-                  <Switch 
-                    checked={audioEnabled} 
-                    onChange={() => toggleAudio(!audioEnabled)}
-                    color="primary"
-                  />
-                }
+            <SettingsSection
+              icon={<MicIcon fontSize="small" sx={{ mr: 1 }} />}
+              title={t('settings.microphone')}
+            >
+              <SettingSwitch
+                checked={audioEnabled}
+                onChange={() => toggleAudio(!audioEnabled)}
                 label={t('settings.enableMicrophone')}
-                sx={{ mb: 2, display: 'block' }}
+                delay={0.1}
               />
-              
-              <Box sx={{ mb: 2 }}>
-                <FormControlLabel
-                  control={
-                    <Switch 
-                      checked={noiseSuppression} 
-                      onChange={() => setNoiseSuppression(!noiseSuppression)}
-                      color="primary"
-                    />
-                  }
-                  label={
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      {t('settings.noiseSuppression')}
-                      <Tooltip title={t('settings.noiseSuppressionTooltip')} arrow>
-                        <IconButton size="small">
-                          <InfoIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  }
-                />
-              </Box>
-              
-              <Box sx={{ mb: 2 }}>
-                <FormControlLabel
-                  control={
-                    <Switch 
-                      checked={echoCancellation} 
-                      onChange={() => setEchoCancellation(!echoCancellation)}
-                      color="primary"
-                    />
-                  }
-                  label={
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      {t('settings.echoCancellation')}
-                      <Tooltip title={t('settings.echoCancellationTooltip')} arrow>
-                        <IconButton size="small">
-                          <InfoIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  }
-                />
-              </Box>
-              
-              <Box sx={{ mb: 2 }}>
-                <FormControlLabel
-                  control={
-                    <Switch 
-                      checked={autoGainControl} 
-                      onChange={() => setAutoGainControl(!autoGainControl)}
-                      color="primary"
-                    />
-                  }
-                  label={
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      {t('settings.autoGainControl')}
-                      <Tooltip title={t('settings.autoGainControlTooltip')} arrow>
-                        <IconButton size="small">
-                          <InfoIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  }
-                />
-              </Box>
-            </Paper>
+              <SettingSwitch
+                checked={noiseSuppression}
+                onChange={() => setNoiseSuppression(!noiseSuppression)}
+                label={t('settings.noiseSuppression')}
+                tooltip={t('settings.noiseSuppressionTooltip')}
+                delay={0.18}
+              />
+              <SettingSwitch
+                checked={echoCancellation}
+                onChange={() => setEchoCancellation(!echoCancellation)}
+                label={t('settings.echoCancellation')}
+                tooltip={t('settings.echoCancellationTooltip')}
+                delay={0.26}
+              />
+              <SettingSwitch
+                checked={autoGainControl}
+                onChange={() => setAutoGainControl(!autoGainControl)}
+                label={t('settings.autoGainControl')}
+                tooltip={t('settings.autoGainControlTooltip')}
+                delay={0.34}
+              />
+            </SettingsSection>
           </Grid>
-          
+
           {/* Configurações avançadas */}
           <Grid item xs={12} md={6}>
-            <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <SettingsIcon fontSize="small" sx={{ mr: 1 }} />
-                <Typography variant="subtitle1">{t('settings.advanced')}</Typography>
-              </Box>
-              
+            <SettingsSection
+              icon={<SettingsIcon fontSize="small" sx={{ mr: 1 }} />}
+              title={t('settings.advanced')}
+              delay={0.1}
+            >
               <Box sx={{ mb: 3 }}>
                 <Typography gutterBottom>{t('settings.bufferSize')}</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -196,7 +203,7 @@ const SettingsPanel = () => {
                   {t('settings.bufferSizeDescription')}
                 </Typography>
               </Box>
-              
+
               <Box sx={{ mb: 3 }}>
                 <FormControl fullWidth>
                   <InputLabel id="latency-hint-label">{t('settings.latencyHint')}</InputLabel>
@@ -215,7 +222,7 @@ const SettingsPanel = () => {
                   {t('settings.latencyHintDescription')}
                 </Typography>
               </Box>
-              
+
               <Box sx={{ mb: 2 }}>
                 <Typography gutterBottom>{t('settings.bitrate')}</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -240,23 +247,23 @@ const SettingsPanel = () => {
                   {t('settings.bitrateDescription')}
                 </Typography>
               </Box>
-            </Paper>
+            </SettingsSection>
           </Grid>
         </Grid>
-        
+
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-          <Button 
-            variant="outlined" 
-            color="secondary" 
+          <Button
+            variant="outlined"
+            color="secondary"
             startIcon={<ResetIcon />}
             onClick={handleResetSettings}
           >
             {t('settings.reset')}
           </Button>
-          
-          <Button 
-            variant="contained" 
-            color="primary" 
+
+          <Button
+            variant="contained"
+            color="primary"
             startIcon={<SaveIcon />}
             onClick={handleSaveSettings}
           >
@@ -264,34 +271,41 @@ const SettingsPanel = () => {
           </Button>
         </Box>
       </Paper>
-      
-      <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          {t('settings.connectionInfo')}
-        </Typography>
-        
-        <Divider sx={{ mb: 2 }} />
-        
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {t('settings.connectionInfoDescription')}
-        </Alert>
-        
-        <Typography variant="body2" gutterBottom>
-          <strong>{t('settings.webRTCVersion')}:</strong> 1.0 (RTCPeerConnection)
-        </Typography>
-        
-        <Typography variant="body2" gutterBottom>
-          <strong>{t('settings.serverRegion')}:</strong> Auto (Nearest)
-        </Typography>
-        
-        <Typography variant="body2" gutterBottom>
-          <strong>{t('settings.iceServers')}:</strong> 2 STUN, 0 TURN
-        </Typography>
-        
-        <Typography variant="body2">
-          <strong>{t('settings.audioContext')}:</strong> 48000 Hz, {bufferSize} samples
-        </Typography>
-      </Paper>
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: ANIMATION_DURATION, delay: 0.2 }}
+      >
+        <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            {t('settings.connectionInfo')}
+          </Typography>
+
+          <Divider sx={{ mb: 2 }} />
+
+          <Alert severity="info" sx={{ mb: 2 }}>
+            {t('settings.connectionInfoDescription')}
+          </Alert>
+
+          <Typography variant="body2" gutterBottom>
+            <strong>{t('settings.webRTCVersion')}:</strong> 1.0 (RTCPeerConnection)
+          </Typography>
+
+          <Typography variant="body2" gutterBottom>
+            <strong>{t('settings.serverRegion')}:</strong> {t('settings.serverRegionValue')}
+          </Typography>
+
+          <Typography variant="body2" gutterBottom>
+            <strong>{t('settings.iceServers')}:</strong> {t('settings.iceServersValue')}
+          </Typography>
+
+          <Typography variant="body2">
+            <strong>{t('settings.audioContext')}:</strong>{' '}
+            {t('settings.audioContextValue', { hz: 48000, samples: bufferSize })}
+          </Typography>
+        </Paper>
+      </motion.div>
     </Box>
   );
 };

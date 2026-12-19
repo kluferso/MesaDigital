@@ -43,7 +43,14 @@
     "bitrateDescription": "Taxas maiores melhoram a qualidade, mas exigem mais banda.",
     "reset": "Redefinir",
     "connectionInfo": "Informações de Conexão",
-    "connectionInfoDescription": "Detalhes técnicos do WebRTC e da infraestrutura de rede."
+    "connectionInfoDescription": "Detalhes técnicos do WebRTC e da infraestrutura de rede.",
+    "webRTCVersion": "Versão do WebRTC",
+    "serverRegion": "Região do servidor",
+    "serverRegionValue": "Automática (mais próxima)",
+    "iceServers": "Servidores ICE",
+    "iceServersValue": "2 STUN, 0 TURN",
+    "audioContext": "Contexto de áudio",
+    "audioContextValue": "{{hz}} Hz, {{samples}} amostras"
   },
   "errors": {
     "title": "Algo deu errado",
