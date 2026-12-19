@@ -38,3 +38,5 @@ venv/
 data/
 server/uploads/
 tmp/
+/.agent/
+build_check.log
