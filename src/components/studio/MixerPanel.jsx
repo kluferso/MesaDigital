@@ -9,9 +9,9 @@ import {
   Grid,
   Divider,
   Avatar,
-  Tooltip
+  Tooltip,
+  useTheme
 } from '@mui/material';
-import { styled } from '@mui/material/styles';
 import { 
   VolumeUp as VolumeUpIcon, 
   VolumeMute as VolumeMuteIcon,
@@ -24,35 +24,33 @@ import { useTranslation } from 'react-i18next';
 import ConnectionQualityIndicator from '../audio/ConnectionQualityIndicator';
 import VUMeter from '../audio/VUMeter';
 
-// Componente estilizado para canal de mixer
-const MixerChannel = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(2),
-  borderRadius: theme.shape.borderRadius,
-  backgroundColor: theme.palette.background.default,
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  position: 'relative',
-  transition: 'transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out',
-  '&:hover': {
-    transform: 'translateY(-2px)',
-    boxShadow: theme.shadows[4]
-  }
-}));
+const INSTRUMENT_COLORS = {
+  violao: '#8B4513',
+  guitarra: '#DC143C',
+  guitar: '#DC143C',
+  baixo: '#4169E1',
+  bass: '#4169E1',
+  bateria: '#8B4513',
+  drums: '#8B4513',
+  piano: '#1E1E1E',
+  voz: '#FF6347',
+  vocals: '#FF6347',
+  violino: '#8B008B',
+  violin: '#8B008B',
+  saxofone: '#FFD700',
+  saxophone: '#FFD700',
+  trompete: '#B8860B',
+  trumpet: '#B8860B',
+  outro: '#696969',
+  other: '#696969'
+};
 
-// Componente estilizado para canal master
-const MasterChannel = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(2),
-  borderRadius: theme.shape.borderRadius,
-  backgroundColor: theme.palette.background.paper,
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  borderLeft: `4px solid ${theme.palette.primary.main}`,
-  position: 'relative'
-}));
+const faderSx = (color) => ({
+  flexGrow: 1,
+  '& .MuiSlider-thumb': { width: 14, height: 14, bgcolor: color },
+  '& .MuiSlider-track': { bgcolor: color },
+  '& .MuiSlider-rail': { bgcolor: color, opacity: 0.3 }
+});
 
 /**
  * Componente resumido de mesa de mixagem para o painel lateral
@@ -66,9 +64,11 @@ const MixerPanel = ({ onShowFullMixer }) => {
     userVolumes, 
     setUserVolume, 
     masterVolume, 
-    setMasterVolume 
+    setMasterVolume,
+    audioLevels
   } = useWebRTC();
   const { t } = useTranslation();
+  const theme = useTheme();
 
   // Função para alternar mudo/som para um usuário
   const handleToggleUserMute = (userId) => {
@@ -112,21 +112,25 @@ const MixerPanel = ({ onShowFullMixer }) => {
           {t('mixer.masterVolume')}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton
-            color={masterVolume === 0 ? 'error' : 'primary'}
-            onClick={handleToggleMasterMute}
-            size="small"
-          >
-            {masterVolume === 0 ? <VolumeMuteIcon /> : <VolumeUpIcon />}
-          </IconButton>
+          <Tooltip title={masterVolume === 0 ? t('mixer.unmute') : t('mixer.mute')} arrow>
+            <IconButton
+              color={masterVolume === 0 ? 'error' : 'primary'}
+              onClick={handleToggleMasterMute}
+              size="small"
+            >
+              {masterVolume === 0 ? <VolumeMuteIcon /> : <VolumeUpIcon />}
+            </IconButton>
+          </Tooltip>
           
-          <Slider
-            value={masterVolume * 100}
-            onChange={(e, newValue) => setMasterVolume(newValue / 100)}
-            aria-labelledby="master-volume-slider"
-            size="small"
-            sx={{ flexGrow: 1 }}
-          />
+          <Tooltip title={t('studio.masterVolumeTooltip', { percent: Math.round(masterVolume * 100) })} arrow>
+            <Slider
+              value={masterVolume * 100}
+              onChange={(e, newValue) => setMasterVolume(newValue / 100)}
+              aria-labelledby="master-volume-slider"
+              size="small"
+              sx={faderSx(theme.palette.primary.main)}
+            />
+          </Tooltip>
           
           <Typography variant="body2" sx={{ minWidth: 36, textAlign: 'right' }}>
             {Math.round(masterVolume * 100)}%
@@ -144,6 +148,11 @@ const MixerPanel = ({ onShowFullMixer }) => {
         {sortedUsers.map(user => {
           const isLocalUser = user.id === localUser?.id;
           const userVolume = userVolumes[user.id] || 1;
+          const channelColor = isLocalUser
+            ? theme.palette.primary.main
+            : (INSTRUMENT_COLORS[user.instrument] || theme.palette.secondary.main);
+          const audioLevel = audioLevels[user.id]?.level || 0;
+          const audioStatus = audioLevels[user.id]?.status || 'normal';
           
           return (
             <Grid item xs={12} key={user.id}>
@@ -154,7 +163,13 @@ const MixerPanel = ({ onShowFullMixer }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1.5,
-                  borderColor: isLocalUser ? 'primary.main' : 'divider'
+                  borderColor: isLocalUser ? 'primary.main' : 'divider',
+                  borderLeft: `3px solid ${channelColor}`,
+                  transition: 'transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: theme.shadows[4]
+                  }
                 }}
               >
                 <Box sx={{ position: 'relative' }}>
@@ -162,7 +177,7 @@ const MixerPanel = ({ onShowFullMixer }) => {
                     sx={{
                       width: 36,
                       height: 36,
-                      bgcolor: isLocalUser ? 'primary.main' : 'secondary.main',
+                      bgcolor: channelColor,
                       fontSize: '1rem'
                     }}
                   >
@@ -183,35 +198,53 @@ const MixerPanel = ({ onShowFullMixer }) => {
                   </Typography>
                 </Box>
                 
-                {isLocalUser ? (
-                  <Tooltip title={audioEnabled ? t('audio.micOn') : t('audio.micOff')}>
-                    <IconButton
-                      size="small"
-                      color={audioEnabled ? 'primary' : 'error'}
-                      onClick={() => toggleAudio(!audioEnabled)}
-                    >
-                      {audioEnabled ? <MicIcon fontSize="small" /> : <MicOffIcon fontSize="small" />}
-                    </IconButton>
-                  </Tooltip>
-                ) : (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 120 }}>
-                    <IconButton
-                      size="small"
-                      color={userVolume === 0 ? 'error' : 'default'}
-                      onClick={() => handleToggleUserMute(user.id)}
-                    >
-                      {userVolume === 0 ? <VolumeMuteIcon fontSize="small" /> : <VolumeUpIcon fontSize="small" />}
-                    </IconButton>
-                    
-                    <Slider
-                      value={userVolume * 100}
-                      onChange={(e, newValue) => setUserVolume(user.id, newValue / 100)}
-                      aria-labelledby={`${user.id}-volume-slider`}
-                      size="small"
-                      sx={{ flexGrow: 1 }}
-                    />
-                  </Box>
-                )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 170 }}>
+                  {isLocalUser ? (
+                    <Tooltip title={audioEnabled ? t('audio.micOn') : t('audio.micOff')} arrow>
+                      <IconButton
+                        size="small"
+                        color={audioEnabled ? 'primary' : 'error'}
+                        onClick={() => toggleAudio(!audioEnabled)}
+                      >
+                        {audioEnabled ? <MicIcon fontSize="small" /> : <MicOffIcon fontSize="small" />}
+                      </IconButton>
+                    </Tooltip>
+                  ) : (
+                    <>
+                      <Tooltip title={userVolume === 0 ? t('mixer.unmute') : t('mixer.mute')} arrow>
+                        <IconButton
+                          size="small"
+                          color={userVolume === 0 ? 'error' : 'default'}
+                          onClick={() => handleToggleUserMute(user.id)}
+                        >
+                          {userVolume === 0 ? <VolumeMuteIcon fontSize="small" /> : <VolumeUpIcon fontSize="small" />}
+                        </IconButton>
+                      </Tooltip>
+                      
+                      <Tooltip title={`${t('mixer.volume')}: ${Math.round(userVolume * 100)}%`} arrow>
+                        <Slider
+                          value={userVolume * 100}
+                          onChange={(e, newValue) => setUserVolume(user.id, newValue / 100)}
+                          aria-labelledby={`${user.id}-volume-slider`}
+                          size="small"
+                          sx={faderSx(channelColor)}
+                        />
+                      </Tooltip>
+                      
+                      <Typography variant="caption" sx={{ minWidth: 32, textAlign: 'right' }}>
+                        {Math.round(userVolume * 100)}%
+                      </Typography>
+                    </>
+                  )}
+                  
+                  <VUMeter
+                    level={audioLevel}
+                    status={audioStatus}
+                    height={28}
+                    width={5}
+                    orientation="horizontal"
+                  />
+                </Box>
               </Paper>
             </Grid>
           );
