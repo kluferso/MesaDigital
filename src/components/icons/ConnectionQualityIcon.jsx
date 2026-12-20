@@ -147,4 +147,3 @@ export const ReconnectingIcon = ({ size = 24, color = '#F44336' }) => {
   );
 };
 
-export default { ConnectionQualityIcon, ReconnectingIcon };

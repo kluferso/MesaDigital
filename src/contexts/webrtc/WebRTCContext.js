@@ -17,7 +17,6 @@ export const useWebRTC = () => useContext(WebRTCContext);
 export const WebRTCProvider = ({ children }) => {
   const { socket, connected } = useSocket();
   const [roomManager, setRoomManager] = useState(null);
-  const [connectionMonitor, setConnectionMonitor] = useState(null);
   const [isInitialized, setIsInitialized] = useState(false);
   const [inRoom, setInRoom] = useState(false);
   const [roomId, setRoomId] = useState(null);
@@ -244,7 +243,6 @@ export const WebRTCProvider = ({ children }) => {
         roomManagerRef.current = manager;
         monitorRef.current = monitor;
         setRoomManager(manager);
-        setConnectionMonitor(monitor);
       } catch (error) {
         console.error('Erro ao inicializar RoomManager:', error);
         initializedRef.current = false;

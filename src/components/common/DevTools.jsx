@@ -12,7 +12,6 @@ import {
     Switch,
     FormControlLabel,
     Divider,
-    TextField,
     Collapse
 } from '@mui/material';
 import {
@@ -34,8 +33,7 @@ const DevTools = () => {
     const {
         addFakeUser,
         removeFakeUser,
-        simulateAudioLevel,
-        users
+        simulateAudioLevel
     } = useWebRTC();
 
     // Audio simulation loop

@@ -774,7 +774,6 @@ class WebRTCManager {
    */
   _processConnectionStats(userId, stats) {
     let totalPacketsLost = 0;
-    let totalPacketsSent = 0;
     let totalPacketsReceived = 0;
     let audioLevel = 0;
     let jitter = 0;
@@ -802,9 +801,6 @@ class WebRTCManager {
       
       // Coletar dados de pacotes enviados (outbound)
       if (stat.type === 'outbound-rtp' && stat.kind === 'audio') {
-        if (stat.packetsSent !== undefined) {
-          totalPacketsSent += stat.packetsSent;
-        }
         statsCounter++;
       }
       

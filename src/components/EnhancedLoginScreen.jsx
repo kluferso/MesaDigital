@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
@@ -193,18 +193,6 @@ export default function EnhancedLoginScreen() {
   }, []);
 
   useEffect(() => {
-    generateRoomId();
-
-    // Configurar os ouvintes para as salas ativas quando o socket estiver conectado
-    if (socket && connected) {
-      fetchActiveRooms();
-    } else if (socket && !connected) {
-      // Incrementar tentativas de conexão quando há socket mas não está conectado
-      setConnectionAttempts(prev => prev + 1);
-    }
-  }, [socket, connected]);
-
-  useEffect(() => {
     if (instrument) {
       const selected = instruments.find(inst => inst.id === instrument);
       setSelectedInstrumentObj(selected);
@@ -214,7 +202,7 @@ export default function EnhancedLoginScreen() {
   }, [instrument]);
 
   // Funções
-  const fetchActiveRooms = () => {
+  const fetchActiveRooms = useCallback(() => {
     if (!socket || !connected) return;
 
     setLoadingRooms(true);
@@ -226,13 +214,25 @@ export default function EnhancedLoginScreen() {
         console.error('Erro ao buscar salas:', response.error);
       }
     });
-  };
+  }, [socket, connected]);
 
-  const generateRoomId = () => {
+  const generateRoomId = useCallback(() => {
     const randomId = Math.random().toString(36).substring(2, 8).toUpperCase();
     setRoom(randomId);
     setFieldErrors(prev => ({ ...prev, room: '' }));
-  };
+  }, []);
+
+  useEffect(() => {
+    generateRoomId();
+
+    // Configurar os ouvintes para as salas ativas quando o socket estiver conectado
+    if (socket && connected) {
+      fetchActiveRooms();
+    } else if (socket && !connected) {
+      // Incrementar tentativas de conexão quando há socket mas não está conectado
+      setConnectionAttempts(prev => prev + 1);
+    }
+  }, [socket, connected, fetchActiveRooms, generateRoomId]);
 
   const handleCopyRoomId = () => {
     navigator.clipboard.writeText(room);

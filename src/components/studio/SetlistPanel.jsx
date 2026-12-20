@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
-  Paper,
   List,
   ListItem,
   ListItemText,
@@ -14,7 +13,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  Divider,
   Chip,
   Accordion,
   AccordionSummary,
@@ -34,7 +32,6 @@ import { useTranslation } from 'react-i18next';
 const SetlistPanel = () => {
   const { t } = useTranslation();
   const [setlists, setSetlists] = useState([]);
-  const [loading, setLoading] = useState(false);
   
   // States for Setlist Dialog
   const [openSetlistDialog, setOpenSetlistDialog] = useState(false);
@@ -51,7 +48,6 @@ const SetlistPanel = () => {
   }, []);
 
   const fetchSetlists = async () => {
-    setLoading(true);
     try {
       const response = await fetch('/api/setlists');
       if (response.ok) {
@@ -60,8 +56,6 @@ const SetlistPanel = () => {
       }
     } catch (error) {
       console.error('Error fetching setlists:', error);
-    } finally {
-      setLoading(false);
     }
   };
 

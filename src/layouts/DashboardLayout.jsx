@@ -1,12 +1,11 @@
-import { Box, Drawer, List, ListItem, ListItemIcon, ListItemText, Typography, useTheme, IconButton } from '@mui/material';
+import { Box, Drawer, List, ListItem, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Calendar, Music, ListMusic, Mic2, Home, LogOut } from 'lucide-react';
+import { Calendar, ListMusic, Mic2, Home, LogOut } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const DRAWER_WIDTH = 240;
 
 const DashboardLayout = () => {
-    const theme = useTheme();
     const navigate = useNavigate();
     const location = useLocation();
 

@@ -10,18 +10,14 @@ import {
   ListItemAvatar,
   Avatar,
   Paper,
-  Divider,
   Slider,
   CircularProgress,
-  Tooltip,
   Tab,
   Tabs
 } from '@mui/material';
 import {
   PlayArrow,
   Pause,
-  SkipNext,
-  SkipPrevious,
   Search,
   Add,
   Delete,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, Typography, Button, Paper, CircularProgress } from '@mui/material';
+import { Box, Typography, Button, Paper } from '@mui/material';
 import { Mic } from 'lucide-react';
 
 const SimpleTuner = () => {
