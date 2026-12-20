@@ -52,7 +52,7 @@ const NextEventWidget = () => {
                 <Typography variant="overline" color="text.secondary">Próximo Ensaio</Typography>
                 <Typography variant="h5" fontWeight="bold" gutterBottom>{nextEvent.title}</Typography>
 
-                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
                     <Chip icon={<Calendar size={14} />} label={format(nextEvent.start, "dd 'de' MMMM", { locale: ptBR })} size="small" />
                     <Chip icon={<Clock size={14} />} label={format(nextEvent.start, "HH:mm")} size="small" />
                 </Box>
