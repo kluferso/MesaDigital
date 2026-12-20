@@ -4,7 +4,7 @@ import {
     TextField, IconButton, List, Collapse,
     Dialog, DialogTitle, DialogContent, DialogActions
 } from '@mui/material';
-import { Plus, Music, Trash2, ChevronDown, ChevronUp, Save, Edit, GripVertical, MonitorPlay } from 'lucide-react';
+import { Plus, Music, Trash2, ChevronDown, ChevronUp, Save, Edit, GripVertical } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';

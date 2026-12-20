@@ -60,7 +60,7 @@ const RehearsalCalendar = () => {
 
     const handleSaveEvent = async (eventData) => {
         try {
-            const method = eventData.id ? 'PUT' : 'POST'; // Na pratica, meu backend simplificado so tem POST para criar
+            // Na pratica, meu backend simplificado so tem POST para criar
             // Se fosse update real, precisaria de PUT no backend. 
             // Para simplificar, vou assumir create sempre por enquanto ou ajustar o backend depois se precisar editar.
             // O backend atual so tem POST (create) e DELETE.

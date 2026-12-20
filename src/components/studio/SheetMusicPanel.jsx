@@ -5,25 +5,21 @@ import {
   Typography,
   IconButton,
   CircularProgress,
-  Paper,
-  Tooltip
+  Paper
 } from '@mui/material';
 import {
   CloudUpload as CloudUploadIcon,
   Close as CloseIcon,
-  PictureAsPdf as PdfIcon,
-  ArrowBack as BackIcon
+  PictureAsPdf as PdfIcon
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useSocket } from '../../contexts/SocketContext';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
-import { useParams } from 'react-router-dom';
 
 const SheetMusicPanel = ({ onClose }) => {
   const { t } = useTranslation();
   const { socket } = useSocket();
   const { shareFile } = useWebRTC();
-  const { roomId } = useParams();
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [pdfUrl, setPdfUrl] = useState(null);

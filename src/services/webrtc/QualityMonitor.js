@@ -115,7 +115,7 @@ class QualityMonitor {
       this._updateMetricsHistory(userId, metrics);
 
       // Calcular pontuação de qualidade
-      const score = this.calculateQualityScore(userId);
+      this.calculateQualityScore(userId);
       
       // Notificar callbacks
       this.triggerCallback('onMetricsUpdate', { userId, metrics });

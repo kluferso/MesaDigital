@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
     Dialog, DialogTitle, DialogContent, DialogActions,
-    Button, TextField, Box, FormControlLabel, Checkbox,
-    Typography
+    Button, TextField, Box
 } from '@mui/material';
 
 const EventModal = ({ open, onClose, onSave, onDelete, initialData }) => {

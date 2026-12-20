@@ -98,14 +98,3 @@ export const getInstrumentIcon = (instrumentId) => {
   return instrument ? instrument.icon : OtherInstrumentIcon;
 };
 
-export default {
-  GuitarIcon,
-  BassIcon,
-  PianoIcon,
-  DrumIcon,
-  ViolinIcon,
-  VocalIcon,
-  SaxophoneIcon,
-  TrumpetIcon,
-  OtherInstrumentIcon
-};
