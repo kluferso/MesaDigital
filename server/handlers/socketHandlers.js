@@ -419,7 +419,8 @@ function handleConnection(io, socket) {
   });
 
   // Lista todas as salas ativas
-  socket.on('list_rooms', (callback) => {
+  socket.on('list_rooms', (...args) => {
+    const callback = args.find(arg => typeof arg === 'function');
     try {
       const activeRooms = Array.from(rooms.values()).map(room => ({
         id: room.id,
