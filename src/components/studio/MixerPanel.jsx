@@ -108,7 +108,7 @@ const MixerPanel = ({ onShowFullMixer }) => {
       <Divider sx={{ mb: 3 }} />
       
       <Box sx={{ mb: 3 }}>
-        <Typography variant="subtitle2" gutterBottom>
+        <Typography variant="subtitle2" gutterBottom id="master-volume-label">
           {t('mixer.masterVolume')}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -117,6 +117,7 @@ const MixerPanel = ({ onShowFullMixer }) => {
               color={masterVolume === 0 ? 'error' : 'primary'}
               onClick={handleToggleMasterMute}
               size="small"
+              aria-label={masterVolume === 0 ? t('mixer.unmute') : t('mixer.mute')}
             >
               {masterVolume === 0 ? <VolumeMuteIcon /> : <VolumeUpIcon />}
             </IconButton>
@@ -126,7 +127,8 @@ const MixerPanel = ({ onShowFullMixer }) => {
             <Slider
               value={masterVolume * 100}
               onChange={(e, newValue) => setMasterVolume(newValue / 100)}
-              aria-labelledby="master-volume-slider"
+              aria-labelledby="master-volume-label"
+              aria-valuetext={`${Math.round(masterVolume * 100)}%`}
               size="small"
               sx={faderSx(theme.palette.primary.main)}
             />
@@ -205,6 +207,7 @@ const MixerPanel = ({ onShowFullMixer }) => {
                         size="small"
                         color={audioEnabled ? 'primary' : 'error'}
                         onClick={() => toggleAudio(!audioEnabled)}
+                        aria-label={audioEnabled ? t('audio.micOn') : t('audio.micOff')}
                       >
                         {audioEnabled ? <MicIcon fontSize="small" /> : <MicOffIcon fontSize="small" />}
                       </IconButton>
@@ -216,6 +219,7 @@ const MixerPanel = ({ onShowFullMixer }) => {
                           size="small"
                           color={userVolume === 0 ? 'error' : 'default'}
                           onClick={() => handleToggleUserMute(user.id)}
+                          aria-label={`${userVolume === 0 ? t('mixer.unmute') : t('mixer.mute')} - ${user.name}`}
                         >
                           {userVolume === 0 ? <VolumeMuteIcon fontSize="small" /> : <VolumeUpIcon fontSize="small" />}
                         </IconButton>
@@ -225,7 +229,8 @@ const MixerPanel = ({ onShowFullMixer }) => {
                         <Slider
                           value={userVolume * 100}
                           onChange={(e, newValue) => setUserVolume(user.id, newValue / 100)}
-                          aria-labelledby={`${user.id}-volume-slider`}
+                          aria-label={`${t('mixer.volume')} - ${user.name}`}
+                          aria-valuetext={`${Math.round(userVolume * 100)}%`}
                           size="small"
                           sx={faderSx(channelColor)}
                         />
