@@ -4,6 +4,7 @@ import { Music, ListMusic } from 'lucide-react';
 
 const QuickStatsWidget = () => {
     const [stats, setStats] = useState({ setlists: 0, songs: 0 });
+    const [loaded, setLoaded] = useState(false);
 
     useEffect(() => {
         fetch('/api/setlists')
@@ -11,8 +12,12 @@ const QuickStatsWidget = () => {
             .then(data => {
                 const totalSongs = data.reduce((acc, curr) => acc + (curr.songs?.length || 0), 0);
                 setStats({ setlists: data.length, songs: totalSongs });
+                setLoaded(true);
             })
-            .catch(console.error);
+            .catch(err => {
+                console.error(err);
+                setLoaded(true);
+            });
     }, []);
 
     return (
@@ -35,6 +40,11 @@ const QuickStatsWidget = () => {
                         </Box>
                     </Grid>
                 </Grid>
+                {loaded && stats.setlists === 0 && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+                        Nenhum setlist criado ainda. Crie um na área de Setlists.
+                    </Typography>
+                )}
             </CardContent>
         </Card>
     );
