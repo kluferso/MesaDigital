@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Box,
   Container,
@@ -22,8 +22,7 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions,
-  Link
+  DialogActions
 } from '@mui/material';
 import {
   Chat as ChatIcon,
@@ -111,7 +110,7 @@ const EnhancedStudioRoom = () => {
   } = useWebRTC();
   
   // Estado do Socket
-  const { socket, connected: socketConnected } = useSocket();
+  const { connected: socketConnected } = useSocket();
   
   // Estado local da interface
   const [activeTab, setActiveTab] = useState(0);
@@ -123,7 +122,7 @@ const EnhancedStudioRoom = () => {
   const [reconnectingAlert, setReconnectingAlert] = useState(false);
   const [showReconnectingBackdrop, setShowReconnectingBackdrop] = useState(false);
   const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
-  const [centerView, setCenterView] = useState('stage');
+  const [centerView, setCenterView] = useState(() => localStorage.getItem('studio_centerView') || 'stage');
   const [leftDockOpen, setLeftDockOpen] = useState(() => localStorage.getItem('studio_leftDockOpen') !== 'false');
   const [rightDockOpen, setRightDockOpen] = useState(() => localStorage.getItem('studio_rightDockOpen') !== 'false');
 
@@ -146,6 +145,7 @@ const EnhancedStudioRoom = () => {
   const isResizingRight = useRef(false);
   const leftWidthRef = useRef(leftPanelWidth);
   const rightWidthRef = useRef(rightPanelWidth);
+  const layoutRef = useRef(null);
 
   // Atualizar refs quando o estado muda
   useEffect(() => {
@@ -164,61 +164,79 @@ const EnhancedStudioRoom = () => {
     localStorage.setItem('studio_rightDockOpen', String(rightDockOpen));
   }, [rightDockOpen]);
 
+  useEffect(() => {
+    localStorage.setItem('studio_centerView', centerView);
+  }, [centerView]);
+
   // Em telas menores o dock de participantes inicia recolhido
   useEffect(() => {
     if (isTablet) setLeftDockOpen(false);
   }, [isTablet]);
 
+  // Em telas menores, abrir um dock recolhe o outro para preservar o palco
+  const openLeftDock = () => {
+    setLeftDockOpen(true);
+    if (isTablet) setRightDockOpen(false);
+  };
+
+  const openRightDock = () => {
+    setRightDockOpen(true);
+    if (isTablet) setLeftDockOpen(false);
+  };
+
   // Handlers para redimensionamento
-  const startResizingLeft = (e) => {
+  const handleMouseMove = useCallback((e) => {
+    const rect = layoutRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    if (isResizingLeft.current) {
+      const newWidth = Math.max(200, Math.min(500, e.clientX - rect.left));
+      leftWidthRef.current = newWidth;
+      setLeftPanelWidth(newWidth);
+    } else if (isResizingRight.current) {
+      const newWidth = Math.max(200, Math.min(500, rect.right - e.clientX));
+      rightWidthRef.current = newWidth;
+      setRightPanelWidth(newWidth);
+    }
+  }, []);
+
+  const handleMouseUp = useCallback(() => {
+    if (!isResizingLeft.current && !isResizingRight.current) return;
+
+    isResizingLeft.current = false;
+    isResizingRight.current = false;
+    document.body.style.cursor = 'default';
+    document.body.style.userSelect = 'auto';
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+
+    localStorage.setItem('studio_leftPanelWidth', String(leftWidthRef.current));
+    localStorage.setItem('studio_rightPanelWidth', String(rightWidthRef.current));
+  }, [handleMouseMove]);
+
+  const startResizingLeft = useCallback(() => {
     isResizingLeft.current = true;
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  };
+  }, [handleMouseMove, handleMouseUp]);
 
-  const startResizingRight = (e) => {
+  const startResizingRight = useCallback(() => {
     isResizingRight.current = true;
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  };
-
-  const handleMouseMove = (e) => {
-    if (isResizingLeft.current) {
-      const newWidth = Math.max(200, Math.min(500, e.clientX));
-      setLeftPanelWidth(newWidth);
-    } else if (isResizingRight.current) {
-      const containerWidth = document.body.clientWidth;
-      const newWidth = Math.max(200, Math.min(500, containerWidth - e.clientX));
-      setRightPanelWidth(newWidth);
-    }
-  };
-
-  const handleMouseUp = () => {
-    if (isResizingLeft.current || isResizingRight.current) {
-      isResizingLeft.current = false;
-      isResizingRight.current = false;
-      document.body.style.cursor = 'default';
-      document.body.style.userSelect = 'auto';
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      
-      // Persistir preferÃªncias
-      localStorage.setItem('studio_leftPanelWidth', leftWidthRef.current.toString());
-      localStorage.setItem('studio_rightPanelWidth', rightWidthRef.current.toString());
-    }
-  };
+  }, [handleMouseMove, handleMouseUp]);
 
   // Limpar listeners ao desmontar
-useEffect(() => {
-  return () => {
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
-  };
-}, []);
+  useEffect(() => {
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [handleMouseMove, handleMouseUp]);
 
   // Efeito para abrir diÃ¡logo de download quando a gravaÃ§Ã£o terminar
   useEffect(() => {
@@ -285,7 +303,7 @@ useEffect(() => {
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [showReconnectingBackdrop]);
+  }, [showReconnectingBackdrop, t]);
   
   // FunÃ§Ã£o para alternar modo de tela cheia
   const toggleFullscreen = () => {
@@ -406,7 +424,7 @@ useEffect(() => {
   // Divide a tela em: Esquerda (Mixer/Participantes), Centro (Palco/Video), Direita (Chat/Info)
   const renderRehearsalLayout = () => {
     return (
-      <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden', gap: 0 }}>
+      <Box ref={layoutRef} sx={{ display: 'flex', height: '100%', overflow: 'hidden', gap: 0 }}>
         {/* COLUNA ESQUERDA: Participantes e Mixer Compacto */}
         {leftDockOpen ? (
           <>
@@ -503,7 +521,7 @@ useEffect(() => {
             }}
           >
             <Tooltip title={t('studio.expandDock', 'Expandir painel')}>
-              <IconButton size="small" onClick={() => setLeftDockOpen(true)}>
+              <IconButton size="small" onClick={openLeftDock}>
                 <ChevronRightIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -592,7 +610,7 @@ useEffect(() => {
             </Box>
 
             {/* VisualizaÃ§Ã£o Principal */}
-            <Box sx={{ flexGrow: 1, position: 'relative', height: '100%', overflow: 'hidden' }}>
+            <Box sx={{ flexGrow: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
                {/* Spotlight do falante */}
                {activeSpeaker && centerView === 'stage' && (
                  <motion.div
@@ -749,7 +767,7 @@ useEffect(() => {
             }}
           >
             <Tooltip title={t('studio.expandDock', 'Expandir painel')}>
-              <IconButton size="small" onClick={() => setRightDockOpen(true)}>
+              <IconButton size="small" onClick={openRightDock}>
                 <ChevronLeftIcon fontSize="small" />
               </IconButton>
             </Tooltip>
