@@ -10,11 +10,17 @@ import {
 import {
   CloudUpload as CloudUploadIcon,
   Close as CloseIcon,
-  PictureAsPdf as PdfIcon
+  PictureAsPdf as PdfIcon,
+  ZoomIn as ZoomInIcon,
+  ZoomOut as ZoomOutIcon
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { useSocket } from '../../contexts/SocketContext';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
+
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 200;
+const ZOOM_STEP = 25;
 
 const SheetMusicPanel = ({ onClose }) => {
   const { t } = useTranslation();
@@ -24,6 +30,11 @@ const SheetMusicPanel = ({ onClose }) => {
   const [uploading, setUploading] = useState(false);
   const [pdfUrl, setPdfUrl] = useState(null);
   const [currentFilename, setCurrentFilename] = useState('');
+  const [zoom, setZoom] = useState(100);
+
+  useEffect(() => {
+    setZoom(100);
+  }, [pdfUrl]);
 
   useEffect(() => {
     if (!socket) return;
@@ -65,6 +76,9 @@ const SheetMusicPanel = ({ onClose }) => {
       setUploading(false);
     }
   };
+
+  const handleZoomIn = () => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP));
+  const handleZoomOut = () => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP));
 
   return (
     <Paper 
@@ -125,20 +139,40 @@ const SheetMusicPanel = ({ onClose }) => {
           </Box>
         )}
 
+        {pdfUrl && (
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default' }}>
+            <IconButton size="small" onClick={handleZoomOut} disabled={zoom <= MIN_ZOOM} aria-label="zoom out">
+              <ZoomOutIcon fontSize="small" />
+            </IconButton>
+            <Typography variant="caption" sx={{ minWidth: 40, textAlign: 'center' }}>{zoom}%</Typography>
+            <IconButton size="small" onClick={handleZoomIn} disabled={zoom >= MAX_ZOOM} aria-label="zoom in">
+              <ZoomInIcon fontSize="small" />
+            </IconButton>
+            <Button size="small" onClick={() => setZoom(100)} disabled={zoom === 100}>
+              {t('common.reset', 'Reset')}
+            </Button>
+          </Box>
+        )}
+
         {pdfUrl ? (
-          <Box sx={{ flexGrow: 1, width: '100%', height: '100%' }}>
-            <iframe 
-              src={pdfUrl} 
-              width="100%" 
-              height="100%" 
-              style={{ border: 'none' }} 
-              title="Sheet Music"
-            />
+          <Box sx={{ flexGrow: 1, width: '100%', height: '100%', overflow: 'auto' }}>
+            <Box sx={{ width: `${zoom}%`, height: `${zoom}%`, minWidth: '100%', minHeight: '100%' }}>
+              <iframe 
+                src={pdfUrl} 
+                width="100%" 
+                height="100%" 
+                style={{ border: 'none' }} 
+                title="Sheet Music"
+              />
+            </Box>
           </Box>
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary', flexDirection: 'column' }}>
             <PdfIcon sx={{ fontSize: 60, mb: 2, opacity: 0.5 }} />
             <Typography>{t('sheetMusic.noFile', 'Nenhuma partitura compartilhada')}</Typography>
+            <Typography variant="caption" sx={{ mt: 1, opacity: 0.8 }}>
+              {t('sheetMusic.noFileHint', 'Faça upload de um PDF para compartilhar com a sala')}
+            </Typography>
           </Box>
         )}
       </Box>
