@@ -24,12 +24,11 @@ MesaDigital is a web-based platform that enables musicians to collaborate remote
 - **Media Streaming**: WebRTC
 - **State Management**: React Hooks
 - **Styling**: Material-UI theming and styled-components
-- **Deployment**: PythonAnywhere with WSGI
-- **Deployment**: PythonAnywhere with WSGI
+- **Deployment**: Render (Node.js web service)
 
 ## Prerequisites
 
-- Node.js 14.0 or later
+- Node.js 20.0 or later
 - npm or yarn
 - Modern web browser with WebRTC support
 - Audio/Video input devices
@@ -49,7 +48,7 @@ npm install
 
 3. Start the development server:
 ```bash
-npm run dev
+npm run start:dev
 ```
 
 This will start both the backend server (port 5000) and the frontend development server (port 3000).
@@ -89,109 +88,70 @@ This will start both the backend server (port 5000) and the frontend development
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## Deployment on PythonAnywhere
+## Deployment on Render
 
-1. Create a PythonAnywhere account at https://www.pythonanywhere.com
+The repository ships with a `render.yaml` blueprint that provisions the web service:
 
-2. Open a Bash console in PythonAnywhere and clone the repository:
+```yaml
+services:
+  - type: web
+    name: mesa-digital
+    runtime: node
+    plan: free
+    nodeVersion: "20"
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+```
+
+1. Create a Render account at https://render.com
+
+2. In the dashboard, choose **New > Blueprint** and connect the GitHub repository:
    ```bash
-   cd ~
-   git clone https://github.com/kluferso/MesaDigital.git
+   git remote add origin https://github.com/kluferso/MesaDigital.git
+   git push -u origin main
    ```
 
-3. Install Node.js:
+3. Render reads `render.yaml` and configures the service automatically:
+   - Build command: `npm ci && npm run build`
+   - Start command: `npm start` (serves the API, Socket.io, and the built React app)
+   - Environment variables: `PORT=5000`, `NODE_ENV=production`
+
+4. Deploy the service. Your app will be available at `https://mesa-digital.onrender.com`
+
+## Automated Deployment
+
+Render deploys automatically on every push to the `main` branch:
+
+1. Push your changes:
    ```bash
-   # Install Node Version Manager (nvm)
-   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
-   source ~/.bashrc
-   
-   # Install Node.js
-   nvm install 14
-   nvm use 14
+   git add .
+   git commit -m "Your commit message"
+   git push
    ```
 
-4. Install project dependencies:
-   ```bash
-   cd ~/MesaDigital
-   npm install
-   
-   cd server
-   npm install
-   ```
+2. Render picks up the commit, runs the build command, and restarts the service.
 
-5. Build the React app:
-   ```bash
-   cd ~/MesaDigital
-   npm run build
-   ```
+3. Monitor deployments in the **Events** tab of your Render service — detailed build and deploy logs are available for each run.
 
-6. Configure your PythonAnywhere web app:
-   - Go to the Web tab
-   - Add a new web app
-   - Choose Manual Configuration
-   - Select Python 3.8
-   - Set the following paths:
-     - Source code: /home/$USERNAME/MesaDigital
-     - Working directory: /home/$USERNAME/MesaDigital/server
-     - WSGI configuration file: /home/$USERNAME/MesaDigital/server/wsgi.py
+## Troubleshooting Render Deployment
 
-7. Configure static files:
-   - Add a new static files mapping:
-     - URL: /static/
-     - Directory: /home/$USERNAME/MesaDigital/build/
-
-8. Update WSGI configuration:
-   - Click on the WSGI configuration file link
-   - Replace the contents with the code from `server/wsgi.py`
-   - Save the file
-
-9. Start the web app:
-   - Click the green "Reload" button
-   - Your app should now be available at: http://$USERNAME.pythonanywhere.com
-
-## Automated Deployment with GitHub Actions
-
-MesaDigital now supports automated deployments to PythonAnywhere using GitHub Actions:
-
-1. Configure GitHub Secrets:
-   - Go to your GitHub repository Settings > Secrets and Variables > Actions
-   - Add the following secrets:
-     - `PYTHONANYWHERE_API_TOKEN`: Your PythonAnywhere API token
-     - `PYTHONANYWHERE_USERNAME`: Your PythonAnywhere username
-
-2. Push to main branch:
-   - Any push to the main branch will automatically trigger a deployment
-   - The GitHub Action will:
-     - Pull the latest code from GitHub
-     - Install any new dependencies
-     - Reload the PythonAnywhere web app
-
-3. Monitor deployments:
-   - Check deployment status in the Actions tab of your GitHub repository
-   - Detailed logs are available for each deployment run
-
-This automated deployment ensures your MesaDigital application is always up-to-date with the latest features and improvements.
-
-## Troubleshooting PythonAnywhere Deployment
-
-1. Check the error logs:
-   - Go to the Web tab
-   - Click on the "Error log" link
-   - Look for any error messages
+1. Check the logs:
+   - Open your service in Render and go to the **Logs** tab
+   - Look for error messages from the build or the Node.js server
 
 2. Common issues:
-   - If the Node.js server doesn't start, check the "Server log" file
-   - If static files aren't loading, verify the paths in the Static Files section
-   - If you get CORS errors, check the allowed hosts in `server/index.js`
+   - If the build fails, check that `npm ci` and `npm run build` succeed locally
+   - If the app doesn't start, verify `npm start` runs `server/index.js` and respects the `PORT` environment variable
+   - If clients can't connect via Socket.io, check for CORS or mixed-content errors in the browser console
 
 3. Updating the deployment:
    ```bash
-   cd ~/MesaDigital
    git pull
-   npm install
+   npm ci
    npm run build
+   git push
    ```
-   Then reload the web app from the Web tab.
+   Render rebuilds and reloads the service automatically.
 
 ## GitHub Configuration
 
