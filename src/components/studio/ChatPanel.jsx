@@ -198,12 +198,14 @@ const ChatPanel = ({ roomId: propRoomId, socket: propSocket, onNewMessage, chatE
         ref={messagesAreaRef}
         role="log"
         aria-label={t('chat.title')}
+        tabIndex={0}
         sx={{
           flexGrow: 1,
           overflow: 'auto',
           p: 2,
           display: 'flex',
-          flexDirection: 'column'
+          flexDirection: 'column',
+          '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }
         }}
       >
         {messages.length === 0 && (
