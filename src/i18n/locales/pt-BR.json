@@ -3,6 +3,26 @@
     "title": "Mesa Digital",
     "subtitle": "Colaboração Musical em Tempo Real"
   },
+  "dashboard": {
+    "nextEvent": {
+      "loading": "Buscando seu próximo ensaio...",
+      "emptyTitle": "Nenhum ensaio agendado",
+      "emptySubtitle": "Use a Agenda para marcar o próximo",
+      "title": "Próximo Ensaio",
+      "today": "HOJE",
+      "todayCaption": "Prepare-se, é hoje!",
+      "daysLeft": "dias até o ensaio",
+      "dayLeft": "dia até o ensaio",
+      "weekTrend": "Ensaios por semana nas próximas 6 semanas"
+    },
+    "stats": {
+      "title": "Estatísticas",
+      "setlists": "Setlists",
+      "songs": "Músicas",
+      "trendLabel": "Músicas por setlist (média de {{value}})",
+      "empty": "Nenhum setlist criado ainda. Crie um na área de Setlists."
+    }
+  },
   "navbar": {
     "toggleTheme": "Alternar Tema",
     "language": "Idioma",
