@@ -1,20 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Box, 
   Paper, 
   Typography, 
   IconButton, 
   Slider, 
-  Button, 
-  Tooltip,
   CircularProgress
 } from '@mui/material';
 import { 
   PlayArrow, 
-  Stop, 
-  Add, 
-  Remove, 
-  Speed 
+  Stop
 } from '@mui/icons-material';
 import { useSocket } from '../../contexts/SocketContext';
 import TimeSyncService from '../../services/webrtc/TimeSyncService';
@@ -97,7 +92,7 @@ const Metronome = ({ roomId }) => {
         socket.off('metronome_tempo_changed');
       };
     }
-  }, [socket]);
+  }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Inicializar AudioContext
   useEffect(() => {

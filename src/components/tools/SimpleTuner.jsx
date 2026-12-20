@@ -113,7 +113,7 @@ const SimpleTuner = () => {
                 if (audioContextRef.current) audioContextRef.current.close();
             }
         };
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Visual helper color
     const getCentsColor = (c) => {
