@@ -13,7 +13,7 @@ Integramos um sistema de playlist colaborativa (Setlist) que permite aos músico
 - **Streaming de Áudio**: Reprodução de áudio de alta qualidade diretamente do servidor para os clientes.
 
 ### Arquitetura
-- **Backend**: Python Flask com `yt-dlp` para extração de metadados e URLs de stream.
+- **Backend**: Node.js com Socket.IO (servidor em `server/`) para sincronizar a playlist em tempo real.
 - **Frontend**: React com Material UI, usando `useMusicPlayer` hook para gerenciar estado e eventos de socket.
 - **Comunicação**: Eventos Socket.IO (`music_add_song`, `music_playlist_updated`) garantem que todos estejam na mesma página.
 
@@ -35,7 +35,7 @@ A interface foi completamente reformulada para um tema "Dark Studio", inspirado 
 
 ## 4. Requisitos Técnicos
 
-- **yt-dlp**: Biblioteca Python para interação com YouTube.
+- **Node.js 20+**: Runtime do servidor (mesma versão usada no Render).
 - **FFmpeg**: Recomendado instalar no servidor para melhor compatibilidade de formatos de áudio.
 
 ## 5. Próximos Passos (Sugestões)
