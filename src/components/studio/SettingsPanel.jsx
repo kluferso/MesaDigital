@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Typography,
@@ -27,8 +27,28 @@ import {
 import { motion } from 'framer-motion';
 import { useWebRTC } from '../../contexts/webrtc/WebRTCContext';
 import { useTranslation } from 'react-i18next';
+import ShortcutsPanel from '../common/ShortcutsPanel';
 
 const ANIMATION_DURATION = 0.4;
+const STORAGE_KEY = 'studio_settings';
+
+const DEFAULT_SETTINGS = {
+  bufferSize: 512,
+  noiseSuppression: true,
+  echoCancellation: true,
+  autoGainControl: true,
+  latencyHint: 'interactive',
+  bitrate: 96
+};
+
+const loadSettings = () => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+};
 
 /**
  * Seção do painel com cabeçalho e animação de entrada
@@ -94,30 +114,36 @@ const SettingsPanel = () => {
   const { t } = useTranslation();
   const { audioEnabled, toggleAudio } = useWebRTC();
 
-  // Estados locais
-  const [bufferSize, setBufferSize] = useState(512);
-  const [noiseSuppression, setNoiseSuppression] = useState(true);
-  const [echoCancellation, setEchoCancellation] = useState(true);
-  const [autoGainControl, setAutoGainControl] = useState(true);
-  const [latencyHint, setLatencyHint] = useState('interactive');
-  const [bitrate, setBitrate] = useState(96);
+  // Configurações persistidas
+  const [settings, setSettings] = useState(loadSettings);
+  const {
+    bufferSize,
+    noiseSuppression,
+    echoCancellation,
+    autoGainControl,
+    latencyHint,
+    bitrate
+  } = settings;
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  }, [settings]);
+
+  const updateSetting = (key, value) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
 
   // Manipulador de salvamento
   const handleSaveSettings = () => {
-    // Simulação de salvamento (aqui implementaríamos a lógica real)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     setShowSuccessMessage(true);
     setTimeout(() => setShowSuccessMessage(false), 3000);
   };
 
   // Manipulador de redefinição
   const handleResetSettings = () => {
-    setBufferSize(512);
-    setNoiseSuppression(true);
-    setEchoCancellation(true);
-    setAutoGainControl(true);
-    setLatencyHint('interactive');
-    setBitrate(96);
+    setSettings({ ...DEFAULT_SETTINGS });
   };
 
   return (
@@ -151,21 +177,21 @@ const SettingsPanel = () => {
               />
               <SettingSwitch
                 checked={noiseSuppression}
-                onChange={() => setNoiseSuppression(!noiseSuppression)}
+                onChange={() => updateSetting('noiseSuppression', !noiseSuppression)}
                 label={t('settings.noiseSuppression')}
                 tooltip={t('settings.noiseSuppressionTooltip')}
                 delay={0.18}
               />
               <SettingSwitch
                 checked={echoCancellation}
-                onChange={() => setEchoCancellation(!echoCancellation)}
+                onChange={() => updateSetting('echoCancellation', !echoCancellation)}
                 label={t('settings.echoCancellation')}
                 tooltip={t('settings.echoCancellationTooltip')}
                 delay={0.26}
               />
               <SettingSwitch
                 checked={autoGainControl}
-                onChange={() => setAutoGainControl(!autoGainControl)}
+                onChange={() => updateSetting('autoGainControl', !autoGainControl)}
                 label={t('settings.autoGainControl')}
                 tooltip={t('settings.autoGainControlTooltip')}
                 delay={0.34}
@@ -185,7 +211,7 @@ const SettingsPanel = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <Slider
                     value={bufferSize}
-                    onChange={(_, newValue) => setBufferSize(newValue)}
+                    onChange={(_, newValue) => updateSetting('bufferSize', newValue)}
                     step={null}
                     marks={[
                       { value: 256, label: '256' },
@@ -210,7 +236,7 @@ const SettingsPanel = () => {
                   <Select
                     labelId="latency-hint-label"
                     value={latencyHint}
-                    onChange={(e) => setLatencyHint(e.target.value)}
+                    onChange={(e) => updateSetting('latencyHint', e.target.value)}
                     label={t('settings.latencyHint')}
                   >
                     <MenuItem value="balanced">{t('settings.balanced')}</MenuItem>
@@ -228,7 +254,7 @@ const SettingsPanel = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <Slider
                     value={bitrate}
-                    onChange={(_, newValue) => setBitrate(newValue)}
+                    onChange={(_, newValue) => updateSetting('bitrate', newValue)}
                     step={8}
                     marks={[
                       { value: 32, label: '32' },
@@ -252,23 +278,27 @@ const SettingsPanel = () => {
         </Grid>
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-          <Button
-            variant="outlined"
-            color="secondary"
-            startIcon={<ResetIcon />}
-            onClick={handleResetSettings}
-          >
-            {t('settings.reset')}
-          </Button>
+          <Tooltip title={t('settings.resetTooltip')} arrow placement="top">
+            <Button
+              variant="outlined"
+              color="secondary"
+              startIcon={<ResetIcon />}
+              onClick={handleResetSettings}
+            >
+              {t('settings.reset')}
+            </Button>
+          </Tooltip>
 
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<SaveIcon />}
-            onClick={handleSaveSettings}
-          >
-            {t('settings.save')}
-          </Button>
+          <Tooltip title={t('settings.saveTooltip')} arrow placement="top">
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<SaveIcon />}
+              onClick={handleSaveSettings}
+            >
+              {t('settings.save')}
+            </Button>
+          </Tooltip>
         </Box>
       </Paper>
 
@@ -305,6 +335,23 @@ const SettingsPanel = () => {
             {t('settings.audioContextValue', { hz: 48000, samples: bufferSize })}
           </Typography>
         </Paper>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: ANIMATION_DURATION, delay: 0.3 }}
+        style={{ marginTop: 24 }}
+      >
+        <ShortcutsPanel
+          title={t('settings.keyboardShortcuts')}
+          shortcuts={[
+            { keys: 'M', description: t('settings.shortcutToggleMic') },
+            { keys: 'V', description: t('settings.shortcutToggleVideo') },
+            { keys: 'Ctrl + K', description: t('settings.shortcutOpenChat') },
+            { keys: 'Ctrl + S', description: t('settings.shortcutSave') }
+          ]}
+        />
       </motion.div>
     </Box>
   );

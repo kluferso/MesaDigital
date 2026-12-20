@@ -50,7 +50,14 @@
     "iceServers": "Servidores ICE",
     "iceServersValue": "2 STUN, 0 TURN",
     "audioContext": "Contexto de áudio",
-    "audioContextValue": "{{hz}} Hz, {{samples}} amostras"
+    "audioContextValue": "{{hz}} Hz, {{samples}} amostras",
+    "resetTooltip": "Restaurar os valores padrão",
+    "saveTooltip": "Salvar as configurações atuais",
+    "keyboardShortcuts": "Atalhos de Teclado",
+    "shortcutToggleMic": "Habilitar/desabilitar microfone",
+    "shortcutToggleVideo": "Habilitar/desabilitar câmera",
+    "shortcutOpenChat": "Abrir/fechar chat",
+    "shortcutSave": "Salvar configurações"
   },
   "errors": {
     "title": "Algo deu errado",
