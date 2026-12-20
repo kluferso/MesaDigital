@@ -45,6 +45,7 @@ const MusicPlayerPanel = ({ roomId }) => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [tabValue, setTabValue] = useState(0);
+  const [hasSearched, setHasSearched] = useState(false);
   const audioRef = useRef(null);
 
   useEffect(() => {
@@ -73,6 +74,7 @@ const MusicPlayerPanel = ({ roomId }) => {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      setHasSearched(true);
       searchMusic(searchQuery);
     }
   };
@@ -162,26 +164,38 @@ const MusicPlayerPanel = ({ roomId }) => {
               />
             </Box>
 
-            <List dense>
-              {searchResults.map((result) => (
-                <ListItem
-                  key={result.id}
-                  secondaryAction={
-                    <IconButton edge="end" color="primary" onClick={() => addSong(result)}>
-                      <Add />
-                    </IconButton>
-                  }
-                >
-                  <ListItemAvatar>
-                    <Avatar src={result.thumbnail} variant="rounded" />
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={result.title}
-                    secondary={result.uploader}
-                  />
-                </ListItem>
-              ))}
-            </List>
+            {searchResults.length === 0 ? (
+              <Box sx={{ p: 3, textAlign: 'center', opacity: 0.6 }}>
+                <Search sx={{ fontSize: 48, mb: 1 }} />
+                <Typography>
+                  {hasSearched ? 'Nenhum resultado encontrado' : 'Busque uma música no YouTube'}
+                </Typography>
+                <Typography variant="caption">
+                  {hasSearched ? 'Tente outro termo de busca' : 'Digite acima para começar'}
+                </Typography>
+              </Box>
+            ) : (
+              <List dense>
+                {searchResults.map((result) => (
+                  <ListItem
+                    key={result.id}
+                    secondaryAction={
+                      <IconButton edge="end" color="primary" onClick={() => addSong(result)}>
+                        <Add />
+                      </IconButton>
+                    }
+                  >
+                    <ListItemAvatar>
+                      <Avatar src={result.thumbnail} variant="rounded" />
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={result.title}
+                      secondary={result.uploader}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+            )}
           </Box>
         )}
       </Box>
@@ -197,6 +211,21 @@ const MusicPlayerPanel = ({ roomId }) => {
               <IconButton size="small" onClick={() => setIsPlaying(!isPlaying)}>
                 {isPlaying ? <Pause /> : <PlayArrow />}
               </IconButton>
+              <Box
+                className="equalizer"
+                sx={{
+                  flexGrow: 1,
+                  mx: 1,
+                  '& span': {
+                    animationPlayState: isPlaying ? 'running' : 'paused'
+                  }
+                }}
+              >
+                <span />
+                <span />
+                <span />
+                <span />
+              </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', width: 100 }}>
                 <VolumeUp fontSize="small" sx={{ mr: 1, opacity: 0.7 }} />
                 <Slider 
@@ -208,9 +237,10 @@ const MusicPlayerPanel = ({ roomId }) => {
             </Box>
           </>
         ) : (
-          <Typography variant="caption" sx={{ opacity: 0.7 }}>
-            Nenhuma música tocando
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, opacity: 0.7 }}>
+            <MusicNote fontSize="small" />
+            <Typography variant="caption">Nenhuma música tocando</Typography>
+          </Box>
         )}
         <audio ref={audioRef} onEnded={() => setIsPlaying(false)} />
       </Box>
