@@ -143,12 +143,11 @@ const VideoGrid = () => {
   // Helper para simular score de qualidade (já que não temos dados reais em tempo real ainda)
   const getConnectionQualityScore = (userId, state) => {
     if (state === 'reconnecting') return 0.3;
-    if (state === 'disconnected') return 0;
-    
-    // Simulação simples
+    if (state === 'disconnected' || state === 'failed') return 0;
+
+    // Simulação estável baseada no ID (evita variação a cada render)
     const baseScore = 0.8;
-    // Variação leve baseada no ID para não parecer estático
-    const fluctuation = Math.sin(Date.now() / 10000 + (userId.charCodeAt(0) || 0)) * 0.1;
+    const fluctuation = Math.sin(userId.charCodeAt(0) || 0) * 0.1;
     return Math.max(0, Math.min(1, baseScore + fluctuation));
   };
 
@@ -188,11 +187,11 @@ const VideoGrid = () => {
   const columns = count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : 4;
 
   return (
-    <Box sx={{ flexGrow: 1, p: 2, overflowY: 'auto', height: '100%' }}>
+    <Box sx={{ flexGrow: 1, p: { xs: 1, sm: 2 }, overflowY: 'auto', height: '100%' }}>
       <Box
         sx={{
           display: 'grid',
-          gap: 2,
+          gap: { xs: 1, sm: 2 },
           alignItems: 'center',
           minHeight: '100%',
           gridTemplateColumns: {
